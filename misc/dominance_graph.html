@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IVL 双杀关系图</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+    padding: 30px;
+    min-height: 100vh;
+}
+.container { max-width: 900px; margin: 0 auto; }
+h1 {
+    text-align: center;
+    color: #f8f9fa;
+    margin-bottom: 10px;
+    font-size: 2em;
+}
+.info {
+    text-align: center;
+    color: #aaa;
+    margin-bottom: 20px;
+    font-size: 0.9em;
+}
+.graph-wrap {
+    background: #f8f9fa;
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+    display: flex;
+    justify-content: center;
+}
+.graph-wrap svg { max-width: 100%; height: auto; }
+.legend {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    margin-top: 15px;
+    flex-wrap: wrap;
+}
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #ccc;
+    font-size: 0.85em;
+}
+.legend-line {
+    width: 30px;
+    height: 3px;
+    border-radius: 2px;
+}
+</style>
+</head>
+<body>
+<div class="container">
+    <h1>IVL 双杀关系有向图</h1>
+    <div class="info">A → B 表示 A 对 B 双杀（2:0）· 共 23 组双杀关系</div>
+    <div class="graph-wrap">
+<svg width="800" height="800" viewBox="0 0 800 800" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<marker id="arrow-GR" markerWidth="12" markerHeight="12" refX="10" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,8 L10,4 z" fill="#e74c3c"/></marker>
+<marker id="arrow-GG" markerWidth="12" markerHeight="12" refX="10" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,8 L10,4 z" fill="#3498db"/></marker>
+<marker id="arrow-WBG" markerWidth="12" markerHeight="12" refX="10" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,8 L10,4 z" fill="#e67e22"/></marker>
+<marker id="arrow-FPX.ZQ" markerWidth="12" markerHeight="12" refX="10" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,8 L10,4 z" fill="#9b59b6"/></marker>
+<marker id="arrow-WOLVES" markerWidth="12" markerHeight="12" refX="10" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,8 L10,4 z" fill="#2ecc71"/></marker>
+<marker id="arrow-MRC" markerWidth="12" markerHeight="12" refX="10" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,8 L10,4 z" fill="#1abc9c"/></marker>
+<marker id="arrow-TE" markerWidth="12" markerHeight="12" refX="10" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,8 L10,4 z" fill="#f39c12"/></marker>
+<marker id="arrow-ACT" markerWidth="12" markerHeight="12" refX="10" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,8 L10,4 z" fill="#e91e63"/></marker>
+<marker id="arrow-DOU5" markerWidth="12" markerHeight="12" refX="10" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,8 L10,4 z" fill="#00bcd4"/></marker>
+<marker id="arrow-GW" markerWidth="12" markerHeight="12" refX="10" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,8 L10,4 z" fill="#795548"/></marker>
+</defs>
+<line x1="422.3" y1="140.7" x2="649.9" y2="454.0" stroke="#e74c3c" stroke-width="3" marker-end="url(#arrow-GR)" opacity="0.8"/>
+<line x1="388.3" y1="146.1" x2="243.1" y2="592.8" stroke="#e74c3c" stroke-width="3" marker-end="url(#arrow-GR)" opacity="0.8"/>
+<line x1="377.7" y1="140.7" x2="150.1" y2="454.0" stroke="#e74c3c" stroke-width="3" marker-end="url(#arrow-GR)" opacity="0.8"/>
+<line x1="363.9" y1="121.7" x2="271.4" y2="151.8" stroke="#e74c3c" stroke-width="3" marker-end="url(#arrow-GR)" opacity="0.8"/>
+<line x1="534.3" y1="153.6" x2="441.8" y2="123.6" stroke="#3498db" stroke-width="3" marker-end="url(#arrow-GG)" opacity="0.8"/>
+<line x1="548.1" y1="196.1" x2="255.4" y2="599.0" stroke="#3498db" stroke-width="3" marker-end="url(#arrow-GG)" opacity="0.8"/>
+<line x1="653.5" y1="341.1" x2="425.9" y2="654.4" stroke="#e67e22" stroke-width="3" marker-end="url(#arrow-WBG)" opacity="0.8"/>
+<line x1="637.8" y1="310.4" x2="168.2" y2="310.4" stroke="#e67e22" stroke-width="3" marker-end="url(#arrow-WBG)" opacity="0.8"/>
+<line x1="639.7" y1="298.6" x2="271.4" y2="179.0" stroke="#e67e22" stroke-width="3" marker-end="url(#arrow-WBG)" opacity="0.8"/>
+<line x1="664.1" y1="453.5" x2="584.1" y2="207.2" stroke="#9b59b6" stroke-width="3" marker-end="url(#arrow-FPX.ZQ)" opacity="0.8"/>
+<line x1="653.5" y1="520.4" x2="596.3" y2="599.0" stroke="#9b59b6" stroke-width="3" marker-end="url(#arrow-FPX.ZQ)" opacity="0.8"/>
+<line x1="637.8" y1="489.6" x2="168.2" y2="489.6" stroke="#9b59b6" stroke-width="3" marker-end="url(#arrow-FPX.ZQ)" opacity="0.8"/>
+<line x1="639.7" y1="477.9" x2="166.0" y2="324.0" stroke="#9b59b6" stroke-width="3" marker-end="url(#arrow-FPX.ZQ)" opacity="0.8"/>
+<line x1="582.2" y1="598.5" x2="662.2" y2="352.2" stroke="#2ecc71" stroke-width="3" marker-end="url(#arrow-WOLVES)" opacity="0.8"/>
+<line x1="532.5" y1="634.6" x2="273.5" y2="634.6" stroke="#2ecc71" stroke-width="3" marker-end="url(#arrow-WOLVES)" opacity="0.8"/>
+<line x1="436.1" y1="678.3" x2="528.6" y2="648.2" stroke="#1abc9c" stroke-width="3" marker-end="url(#arrow-MRC)" opacity="0.8"/>
+<line x1="363.9" y1="678.3" x2="271.4" y2="648.2" stroke="#1abc9c" stroke-width="3" marker-end="url(#arrow-MRC)" opacity="0.8"/>
+<line x1="265.7" y1="622.9" x2="634.0" y2="503.2" stroke="#f39c12" stroke-width="3" marker-end="url(#arrow-TE)" opacity="0.8"/>
+<line x1="154.9" y1="512.0" x2="364.4" y2="664.1" stroke="#e91e63" stroke-width="3" marker-end="url(#arrow-ACT)" opacity="0.8"/>
+<line x1="146.5" y1="520.4" x2="203.7" y2="599.0" stroke="#e91e63" stroke-width="3" marker-end="url(#arrow-ACT)" opacity="0.8"/>
+<line x1="124.2" y1="451.6" x2="124.2" y2="354.4" stroke="#e91e63" stroke-width="3" marker-end="url(#arrow-ACT)" opacity="0.8"/>
+<line x1="160.3" y1="298.6" x2="528.6" y2="179.0" stroke="#00bcd4" stroke-width="3" marker-end="url(#arrow-DOU5)" opacity="0.8"/>
+<line x1="251.9" y1="196.1" x2="544.6" y2="599.0" stroke="#795548" stroke-width="3" marker-end="url(#arrow-GW)" opacity="0.8"/>
+<circle cx="400.0" cy="110.0" r="38" fill="#e74c3c" stroke="white" stroke-width="2"/>
+<text x="400.0" y="111.0" text-anchor="middle" dominant-baseline="middle" fill="white" font-size="14" font-weight="700" font-family="sans-serif">GR</text>
+<circle cx="570.5" cy="165.4" r="38" fill="#3498db" stroke="white" stroke-width="2"/>
+<text x="570.5" y="166.4" text-anchor="middle" dominant-baseline="middle" fill="white" font-size="14" font-weight="700" font-family="sans-serif">GG</text>
+<circle cx="675.8" cy="310.4" r="38" fill="#e67e22" stroke="white" stroke-width="2"/>
+<text x="675.8" y="311.4" text-anchor="middle" dominant-baseline="middle" fill="white" font-size="14" font-weight="700" font-family="sans-serif">WBG</text>
+<circle cx="675.8" cy="489.6" r="38" fill="#9b59b6" stroke="white" stroke-width="2"/>
+<text x="675.8" y="490.6" text-anchor="middle" dominant-baseline="middle" fill="white" font-size="14" font-weight="700" font-family="sans-serif">FPX.ZQ</text>
+<circle cx="570.5" cy="634.6" r="38" fill="#2ecc71" stroke="white" stroke-width="2"/>
+<text x="570.5" y="635.6" text-anchor="middle" dominant-baseline="middle" fill="white" font-size="14" font-weight="700" font-family="sans-serif">WOLVES</text>
+<circle cx="400.0" cy="690.0" r="38" fill="#1abc9c" stroke="white" stroke-width="2"/>
+<text x="400.0" y="691.0" text-anchor="middle" dominant-baseline="middle" fill="white" font-size="14" font-weight="700" font-family="sans-serif">MRC</text>
+<circle cx="229.5" cy="634.6" r="38" fill="#f39c12" stroke="white" stroke-width="2"/>
+<text x="229.5" y="635.6" text-anchor="middle" dominant-baseline="middle" fill="white" font-size="14" font-weight="700" font-family="sans-serif">TE</text>
+<circle cx="124.2" cy="489.6" r="38" fill="#e91e63" stroke="white" stroke-width="2"/>
+<text x="124.2" y="490.6" text-anchor="middle" dominant-baseline="middle" fill="white" font-size="14" font-weight="700" font-family="sans-serif">ACT</text>
+<circle cx="124.2" cy="310.4" r="38" fill="#00bcd4" stroke="white" stroke-width="2"/>
+<text x="124.2" y="311.4" text-anchor="middle" dominant-baseline="middle" fill="white" font-size="14" font-weight="700" font-family="sans-serif">DOU5</text>
+<circle cx="229.5" cy="165.4" r="38" fill="#795548" stroke="white" stroke-width="2"/>
+<text x="229.5" y="166.4" text-anchor="middle" dominant-baseline="middle" fill="white" font-size="14" font-weight="700" font-family="sans-serif">GW</text>
+</svg>
+    </div>
+    <div class="legend">
+        <div class="legend-item"><div class="legend-line" style="background:#e74c3c;"></div>GR</div>
+        <div class="legend-item"><div class="legend-line" style="background:#3498db;"></div>GG</div>
+        <div class="legend-item"><div class="legend-line" style="background:#e67e22;"></div>WBG</div>
+        <div class="legend-item"><div class="legend-line" style="background:#9b59b6;"></div>FPX.ZQ</div>
+        <div class="legend-item"><div class="legend-line" style="background:#2ecc71;"></div>WOLVES</div>
+        <div class="legend-item"><div class="legend-line" style="background:#1abc9c;"></div>MRC</div>
+        <div class="legend-item"><div class="legend-line" style="background:#f39c12;"></div>TE</div>
+        <div class="legend-item"><div class="legend-line" style="background:#e91e63;"></div>ACT</div>
+        <div class="legend-item"><div class="legend-line" style="background:#00bcd4;"></div>DOU5</div>
+        <div class="legend-item"><div class="legend-line" style="background:#795548;"></div>GW</div>
+    </div>
+</div>
+</body>
+</html>

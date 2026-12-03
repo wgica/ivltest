@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IVL 名次情景分析</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh; padding: 28px 20px 48px;
+}
+.container { max-width: 1080px; margin: 0 auto; }
+h1 { text-align: center; color: #fff; font-size: 2.1em; text-shadow: 2px 2px 4px rgba(0,0,0,.3); }
+.subtitle { text-align: center; color: rgba(255,255,255,.9); margin: 8px 0 26px; font-size: .95em; }
+.card {
+    background: #fff; border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,.15);
+    padding: 26px 28px; margin-bottom: 22px;
+}
+.card h2 {
+    color: #333; font-size: 1.25em; margin-bottom: 14px; padding-bottom: 9px;
+    border-bottom: 2px solid #667eea;
+}
+.hero { display: flex; flex-wrap: wrap; align-items: baseline; gap: 14px; }
+.hero .team { font-size: 1.9em; font-weight: 700; color: #333; }
+.hero .goal { font-size: 1.05em; color: #666; }
+.hero .prob { font-size: 2.2em; font-weight: 800; color: #667eea; margin-left: auto; }
+.hero .prob.low { color: #d64545; }
+.hero .prob.high { color: #2e9e5b; }
+.bar { display: flex; height: 16px; border-radius: 8px; overflow: hidden; margin: 16px 0 6px; background: #eef0f5; }
+.bar span { display: block; height: 100%; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: .82em; color: #666; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; }
+ol.paths { list-style: none; counter-reset: p; }
+ol.paths > li {
+    counter-increment: p; position: relative; padding: 14px 16px 14px 52px;
+    border-radius: 10px; background: #f8f9fb; margin-bottom: 10px; border-left: 4px solid #667eea;
+}
+ol.paths > li.near { border-left-color: #e0a03c; background: #fdf9f2; }
+ol.paths > li::before {
+    content: counter(p); position: absolute; left: 14px; top: 14px;
+    width: 26px; height: 26px; border-radius: 50%; background: #667eea; color: #fff;
+    font-size: .85em; font-weight: 700; display: flex; align-items: center; justify-content: center;
+}
+ol.paths > li.near::before { background: #e0a03c; }
+.path-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 7px; }
+.path-prob { font-weight: 800; font-size: 1.15em; color: #333; }
+.tag {
+    font-size: .72em; padding: 2px 8px; border-radius: 10px; background: #e8ebff; color: #4c5bd4;
+}
+.tag.near { background: #fbeccf; color: #9a6a12; }
+.tag.own { background: #e4f3ff; color: #1f6fb2; }
+.tag.net { background: #efe6ff; color: #6b3fb5; }
+.tag.rival { background: #ffe9e4; color: #b4482c; }
+.conds { color: #444; line-height: 1.85; font-size: .95em; }
+.conds b { color: #667eea; }
+small.dim { color: #8a8f9c; }
+ul.plain { list-style: none; }
+ul.plain li { padding: 7px 0 7px 18px; position: relative; color: #444; line-height: 1.7; }
+ul.plain li::before { content: '·'; position: absolute; left: 4px; color: #667eea; font-weight: 700; }
+ul.plain li.dead::before { content: '×'; color: #d64545; }
+.note { color: #8a6d3b; background: #fff8e6; border-radius: 8px; padding: 10px 14px; font-size: .88em; margin-top: 12px; }
+table.rank { width: 100%; border-collapse: collapse; font-size: .9em; }
+table.rank th, table.rank td { padding: 7px 8px; text-align: left; border-bottom: 1px solid #eef0f5; }
+table.rank th { color: #666; font-weight: 600; font-size: .85em; }
+table.rank td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.mini { height: 8px; border-radius: 4px; background: #667eea; }
+footer { text-align: center; color: rgba(255,255,255,.75); font-size: .8em; padding-top: 6px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>IVL 名次情景分析</h1>
+  <div class="subtitle">到达目标名次需要满足什么条件 · 蒙特卡洛 200,000 次 · seed 20260101 · 生成于 2026-11-15 22:27</div>
+  
+<section class="card">
+  <div class="hero">
+    <span class="team">Gr</span>
+    <span class="goal">胜者组（最终排名 ≤ 4）</span>
+    <span class="prob high">82.00%</span>
+  </div>
+  <div class="bar"><span style="width:58.63%;background:#667eea" title="必然路径 58.63%"></span><span style="width:11.16%;background:#e0a03c" title="近似路径 11.16%"></span><span style="width:12.21%;background:#9aa3b2" title="其他达成情形 12.21%"></span></div><div class="legend"><span><i style="background:#667eea"></i>必然路径 58.63%</span><span><i style="background:#e0a03c"></i>近似路径 11.16%</span><span><i style="background:#9aa3b2"></i>其他达成情形 12.21%</span><span><i style="background:#eef0f5"></i>未达成 18.00%</span></div>
+  <div class="note">最强的单条条件：自己剩余 5 场<b>至少赢</b> 4 场 → 只要做到这一步就稳进，概率 28.67%。</div>
+  <h2>达成条件（满足即进）</h2><ol class="paths"><li class=""><div class="path-head"><span class="path-prob">28.67%</span><span class="tag own">必然达成</span><span class="tag own">靠自己</span></div><div class="conds">自己剩余 5 场<b>至少赢</b> 4 场</div></li><li class=""><div class="path-head"><span class="path-prob">26.98%</span><span class="tag rival">必然达成</span><span class="tag rival">看别人</span></div><div class="conds">自己剩余 5 场<b>赢</b> 3 场，且 WBG <b>至少输</b> 2 场</div></li><li class=""><div class="path-head"><span class="path-prob">2.99%</span><span class="tag rival">必然达成</span><span class="tag rival">看别人</span></div><div class="conds">自己剩余 5 场<b>赢</b> 3 场，且 WBG <b>最多输</b> 1 场，且 Wolves <b>至少输</b> 4 场</div></li></ol><h2>近似路径（条件满足时多数情况能进）</h2><ol class="paths"><li class="near"><div class="path-head"><span class="path-prob">7.55%</span><span class="tag near">约 95% 达成</span><span class="tag rival">看别人</span></div><div class="conds">自己剩余 5 场<b>赢</b> 2 场，且 最终净胜局 &lt; +6，且 WBG <b>至少输</b> 3 场，且 MRC <b>至少输</b> 2 场</div></li><li class="near"><div class="path-head"><span class="path-prob">3.61%</span><span class="tag near">约 98% 达成</span><span class="tag rival">看别人</span></div><div class="conds">自己剩余 5 场<b>赢</b> 3 场，且 最终净胜局 ≥ +3，且 WBG <b>最多输</b> 1 场，且 Wolves <b>最多输</b> 3 场</div></li></ol>
+  <h2>至少要做到</h2><ul class="plain"><li>自己剩余 5 场<b>至少赢</b> 1 场</li><li>最终净胜局 ≥ -2</li></ul>
+  <h2>这样就悬了</h2><ul class="plain"><li class="dead">自己剩余 5 场<b>全输</b> <small class="dim">（1.47% 的情形）</small></li></ul>
+  <h2>最终名次分布</h2>
+  <table class="rank"><thead><tr><th>最终名次</th><th>概率</th><th></th></tr></thead><tbody><tr><td>第 1 名</td><td class="num">20.38%</td><td style="width:45%"><div class="mini" style="width:20.4%"></div></td></tr><tr><td>第 2 名</td><td class="num">23.37%</td><td style="width:45%"><div class="mini" style="width:23.4%"></div></td></tr><tr><td>第 3 名</td><td class="num">23.02%</td><td style="width:45%"><div class="mini" style="width:23.0%"></div></td></tr><tr><td>第 4 名</td><td class="num">15.23%</td><td style="width:45%"><div class="mini" style="width:15.2%"></div></td></tr><tr><td>第 5 名</td><td class="num">9.89%</td><td style="width:45%"><div class="mini" style="width:9.9%"></div></td></tr><tr><td>第 6 名</td><td class="num">5.53%</td><td style="width:45%"><div class="mini" style="width:5.5%"></div></td></tr><tr><td>第 7 名</td><td class="num">2.15%</td><td style="width:45%"><div class="mini" style="width:2.2%"></div></td></tr><tr><td>第 8 名</td><td class="num">0.39%</td><td style="width:45%"><div class="mini" style="width:0.6%"></div></td></tr><tr><td>第 9 名</td><td class="num">0.033%</td><td style="width:45%"><div class="mini" style="width:0.6%"></div></td></tr></tbody></table>
+  <div class="note">另有 12.68% 的达成情形分散在多队同分互咬的组合里，没有能简单说清的条件。</div>
+</section>
+<section class="card">
+  <div class="hero">
+    <span class="team">ACT</span>
+    <span class="goal">胜者组（最终排名 ≤ 4）</span>
+    <span class="prob high">94.63%</span>
+  </div>
+  <div class="bar"><span style="width:81.59%;background:#667eea" title="必然路径 81.59%"></span><span style="width:6.25%;background:#e0a03c" title="近似路径 6.25%"></span><span style="width:6.79%;background:#9aa3b2" title="其他达成情形 6.79%"></span></div><div class="legend"><span><i style="background:#667eea"></i>必然路径 81.59%</span><span><i style="background:#e0a03c"></i>近似路径 6.25%</span><span><i style="background:#9aa3b2"></i>其他达成情形 6.79%</span><span><i style="background:#eef0f5"></i>未达成 5.37%</span></div>
+  <div class="note">最强的单条条件：自己剩余 5 场<b>至少赢</b> 3 场 → 只要做到这一步就稳进，概率 56.96%。</div>
+  <h2>达成条件（满足即进）</h2><ol class="paths"><li class=""><div class="path-head"><span class="path-prob">56.96%</span><span class="tag own">必然达成</span><span class="tag own">靠自己</span></div><div class="conds">自己剩余 5 场<b>至少赢</b> 3 场</div></li><li class=""><div class="path-head"><span class="path-prob">21.20%</span><span class="tag rival">必然达成</span><span class="tag rival">看别人</span></div><div class="conds">自己剩余 5 场<b>赢</b> 2 场，且 WBG <b>至少输</b> 2 场</div></li><li class=""><div class="path-head"><span class="path-prob">3.43%</span><span class="tag rival">必然达成</span><span class="tag rival">看别人</span></div><div class="conds">自己剩余 5 场<b>赢</b> 2 场，且 WBG <b>最多输</b> 1 场，且 Gr <b>至少输</b> 3 场</div></li></ol><h2>近似路径（条件满足时多数情况能进）</h2><ol class="paths"><li class="near"><div class="path-head"><span class="path-prob">3.85%</span><span class="tag near">约 98% 达成</span><span class="tag rival">看别人</span></div><div class="conds">自己剩余 5 场<b>赢</b> 2 场，且 最终净胜局 &lt; +7，且 WBG <b>最多输</b> 1 场，且 Gr <b>最多输</b> 2 场</div></li><li class="near"><div class="path-head"><span class="path-prob">2.40%</span><span class="tag near">约 97% 达成</span><span class="tag rival">看别人</span></div><div class="conds">自己剩余 5 场<b>赢</b> 1 场，且 最终净胜局 ≥ +0，且 WBG <b>至少输</b> 3 场，且 DOU5 <b>至少输</b> 3 场</div></li></ol>
+  <h2>至少要做到</h2><ul class="plain"><li>最终净胜局 ≥ -2</li></ul>
+  
+  <h2>最终名次分布</h2>
+  <table class="rank"><thead><tr><th>最终名次</th><th>概率</th><th></th></tr></thead><tbody><tr><td>第 1 名</td><td class="num">44.59%</td><td style="width:45%"><div class="mini" style="width:44.6%"></div></td></tr><tr><td>第 2 名</td><td class="num">27.01%</td><td style="width:45%"><div class="mini" style="width:27.0%"></div></td></tr><tr><td>第 3 名</td><td class="num">15.46%</td><td style="width:45%"><div class="mini" style="width:15.5%"></div></td></tr><tr><td>第 4 名</td><td class="num">7.56%</td><td style="width:45%"><div class="mini" style="width:7.6%"></div></td></tr><tr><td>第 5 名</td><td class="num">3.74%</td><td style="width:45%"><div class="mini" style="width:3.7%"></div></td></tr><tr><td>第 6 名</td><td class="num">1.30%</td><td style="width:45%"><div class="mini" style="width:1.3%"></div></td></tr><tr><td>第 7 名</td><td class="num">0.32%</td><td style="width:45%"><div class="mini" style="width:0.6%"></div></td></tr><tr><td>第 8 名</td><td class="num">0.017%</td><td style="width:45%"><div class="mini" style="width:0.6%"></div></td></tr></tbody></table>
+  <div class="note">另有 6.95% 的达成情形分散在多队同分互咬的组合里，没有能简单说清的条件。</div>
+</section>
+<section class="card">
+  <div class="hero">
+    <span class="team">FPX.ZQ</span>
+    <span class="goal">胜者组（最终排名 ≤ 4）</span>
+    <span class="prob low">1.02%</span>
+  </div>
+  <div class="bar"><span style="width:1.02%;background:#9aa3b2" title="其他达成情形 1.02%"></span></div><div class="legend"><span><i style="background:#9aa3b2"></i>其他达成情形 1.02%</span><span><i style="background:#eef0f5"></i>未达成 98.98%</span></div>
+  
+  <h2>达成条件</h2><ul class="plain"><li>没有能用简单条件概括的路径，所有情形都依赖多队同分的细微互咬（总概率 1.02%）。</li></ul>
+  <h2>至少要做到</h2><ul class="plain"><li>自己剩余 5 场<b>至少赢</b> 4 场</li><li>最终净胜局 ≥ +0</li></ul>
+  <h2>这样就悬了</h2><ul class="plain"><li class="dead">自己剩余 5 场最多<b>赢</b> 3 场 <small class="dim">（80.67% 的情形）</small></li></ul>
+  <h2>最终名次分布</h2>
+  <table class="rank"><thead><tr><th>最终名次</th><th>概率</th><th></th></tr></thead><tbody><tr><td>第 2 名</td><td class="num">0.001%</td><td style="width:45%"><div class="mini" style="width:0.6%"></div></td></tr><tr><td>第 3 名</td><td class="num">0.07%</td><td style="width:45%"><div class="mini" style="width:0.6%"></div></td></tr><tr><td>第 4 名</td><td class="num">0.95%</td><td style="width:45%"><div class="mini" style="width:1.0%"></div></td></tr><tr><td>第 5 名</td><td class="num">2.71%</td><td style="width:45%"><div class="mini" style="width:2.7%"></div></td></tr><tr><td>第 6 名</td><td class="num">6.67%</td><td style="width:45%"><div class="mini" style="width:6.7%"></div></td></tr><tr><td>第 7 名</td><td class="num">12.54%</td><td style="width:45%"><div class="mini" style="width:12.5%"></div></td></tr><tr><td>第 8 名</td><td class="num">22.60%</td><td style="width:45%"><div class="mini" style="width:22.6%"></div></td></tr><tr><td>第 9 名</td><td class="num">28.02%</td><td style="width:45%"><div class="mini" style="width:28.0%"></div></td></tr><tr><td>第 10 名</td><td class="num">26.44%</td><td style="width:45%"><div class="mini" style="width:26.4%"></div></td></tr></tbody></table>
+  <div class="note">另有 1.02% 的达成情形分散在多队同分互咬的组合里，没有能简单说清的条件。</div>
+</section>
+<section class="card">
+  <div class="hero">
+    <span class="team">WBG</span>
+    <span class="goal">胜者组（最终排名 ≤ 4）</span>
+    <span class="prob ">58.05%</span>
+  </div>
+  <div class="bar"><span style="width:21.50%;background:#667eea" title="必然路径 21.50%"></span><span style="width:28.63%;background:#e0a03c" title="近似路径 28.63%"></span><span style="width:7.91%;background:#9aa3b2" title="其他达成情形 7.91%"></span></div><div class="legend"><span><i style="background:#667eea"></i>必然路径 21.50%</span><span><i style="background:#e0a03c"></i>近似路径 28.63%</span><span><i style="background:#9aa3b2"></i>其他达成情形 7.91%</span><span><i style="background:#eef0f5"></i>未达成 41.95%</span></div>
+  
+  <h2>达成条件（满足即进）</h2><ol class="paths"><li class=""><div class="path-head"><span class="path-prob">17.48%</span><span class="tag net">必然达成</span><span class="tag net">比净胜</span></div><div class="conds">自己剩余 5 场<b>赢</b> 4 场，且 最终净胜局 ≥ +4</div></li><li class=""><div class="path-head"><span class="path-prob">4.02%</span><span class="tag own">必然达成</span><span class="tag own">靠自己</span></div><div class="conds">自己剩余 5 场<b>至少赢</b> 5 场</div></li></ol><h2>近似路径（条件满足时多数情况能进）</h2><ol class="paths"><li class="near"><div class="path-head"><span class="path-prob">28.63%</span><span class="tag near">约 91% 达成</span><span class="tag rival">看别人</span></div><div class="conds">自己剩余 5 场<b>赢</b> 3 场，且 最终净胜局 ≥ +2，且 GG <b>至少输</b> 2 场</div></li></ol>
+  <h2>至少要做到</h2><ul class="plain"><li>自己剩余 5 场<b>至少赢</b> 2 场</li><li>最终净胜局 ≥ -1</li></ul>
+  <h2>这样就悬了</h2><ul class="plain"><li class="dead">自己剩余 5 场<b>全输</b> <small class="dim">（2.18% 的情形）</small></li></ul>
+  <h2>最终名次分布</h2>
+  <table class="rank"><thead><tr><th>最终名次</th><th>概率</th><th></th></tr></thead><tbody><tr><td>第 1 名</td><td class="num">6.54%</td><td style="width:45%"><div class="mini" style="width:6.5%"></div></td></tr><tr><td>第 2 名</td><td class="num">11.87%</td><td style="width:45%"><div class="mini" style="width:11.9%"></div></td></tr><tr><td>第 3 名</td><td class="num">17.66%</td><td style="width:45%"><div class="mini" style="width:17.7%"></div></td></tr><tr><td>第 4 名</td><td class="num">21.99%</td><td style="width:45%"><div class="mini" style="width:22.0%"></div></td></tr><tr><td>第 5 名</td><td class="num">19.36%</td><td style="width:45%"><div class="mini" style="width:19.4%"></div></td></tr><tr><td>第 6 名</td><td class="num">12.77%</td><td style="width:45%"><div class="mini" style="width:12.8%"></div></td></tr><tr><td>第 7 名</td><td class="num">6.62%</td><td style="width:45%"><div class="mini" style="width:6.6%"></div></td></tr><tr><td>第 8 名</td><td class="num">2.36%</td><td style="width:45%"><div class="mini" style="width:2.4%"></div></td></tr><tr><td>第 9 名</td><td class="num">0.75%</td><td style="width:45%"><div class="mini" style="width:0.7%"></div></td></tr><tr><td>第 10 名</td><td class="num">0.09%</td><td style="width:45%"><div class="mini" style="width:0.6%"></div></td></tr></tbody></table>
+  <div class="note">另有 10.60% 的达成情形分散在多队同分互咬的组合里，没有能简单说清的条件。</div>
+</section>
+<section class="card">
+  <div class="hero">
+    <span class="team">GG</span>
+    <span class="goal">胜者组（最终排名 ≤ 4）</span>
+    <span class="prob ">19.26%</span>
+  </div>
+  <div class="bar"><span style="width:2.57%;background:#667eea" title="必然路径 2.57%"></span><span style="width:11.88%;background:#e0a03c" title="近似路径 11.88%"></span><span style="width:4.81%;background:#9aa3b2" title="其他达成情形 4.81%"></span></div><div class="legend"><span><i style="background:#667eea"></i>必然路径 2.57%</span><span><i style="background:#e0a03c"></i>近似路径 11.88%</span><span><i style="background:#9aa3b2"></i>其他达成情形 4.81%</span><span><i style="background:#eef0f5"></i>未达成 80.74%</span></div>
+  <div class="note">最强的单条条件：自己剩余 6 场<b>至少赢</b> 6 场 → 只要做到这一步就稳进，概率 0.93%。</div>
+  <h2>达成条件（满足即进）</h2><ol class="paths"><li class=""><div class="path-head"><span class="path-prob">0.93%</span><span class="tag own">必然达成</span><span class="tag own">靠自己</span></div><div class="conds">自己剩余 6 场<b>至少赢</b> 6 场</div></li><li class=""><div class="path-head"><span class="path-prob">0.85%</span><span class="tag net">必然达成</span><span class="tag net">比净胜</span></div><div class="conds">自己剩余 6 场<b>赢</b> 5 场，且 最终净胜局 ≥ +6</div></li><li class=""><div class="path-head"><span class="path-prob">0.80%</span><span class="tag rival">必然达成</span><span class="tag rival">看别人</span></div><div class="conds">自己剩余 6 场<b>赢</b> 5 场，且 最终净胜局 &lt; +6，且 ACT <b>至少输</b> 4 场</div></li></ol><h2>近似路径（条件满足时多数情况能进）</h2><ol class="paths"><li class="near"><div class="path-head"><span class="path-prob">7.16%</span><span class="tag near">约 85% 达成</span><span class="tag rival">看别人</span></div><div class="conds">自己剩余 6 场<b>赢</b> 4 场，且 最终净胜局 &lt; +6，且 WBG <b>至少输</b> 3 场，且 MRC <b>至少输</b> 2 场</div></li><li class="near"><div class="path-head"><span class="path-prob">3.75%</span><span class="tag near">约 100% 达成</span><span class="tag rival">看别人</span></div><div class="conds">自己剩余 6 场<b>赢</b> 5 场，且 最终净胜局 &lt; +6，且 ACT <b>最多输</b> 3 场，且 WBG <b>至少输</b> 2 场</div></li><li class="near"><div class="path-head"><span class="path-prob">0.97%</span><span class="tag near">约 91% 达成</span><span class="tag rival">看别人</span></div><div class="conds">自己剩余 6 场<b>赢</b> 5 场，且 最终净胜局 &lt; +6，且 ACT <b>最多输</b> 3 场，且 WBG <b>最多输</b> 1 场</div></li></ol>
+  <h2>至少要做到</h2><ul class="plain"><li>自己剩余 6 场<b>至少赢</b> 3 场</li><li>最终净胜局 ≥ -4</li></ul>
+  <h2>这样就悬了</h2><ul class="plain"><li class="dead">自己剩余 6 场<b>赢</b> 2 场，且 最终净胜局 &lt; +0 <small class="dim">（25.54% 的情形）</small></li><li class="dead">自己剩余 6 场最多<b>赢</b> 1 场 <small class="dim">（15.25% 的情形）</small></li></ul>
+  <h2>最终名次分布</h2>
+  <table class="rank"><thead><tr><th>最终名次</th><th>概率</th><th></th></tr></thead><tbody><tr><td>第 1 名</td><td class="num">0.60%</td><td style="width:45%"><div class="mini" style="width:0.6%"></div></td></tr><tr><td>第 2 名</td><td class="num">2.29%</td><td style="width:45%"><div class="mini" style="width:2.3%"></div></td></tr><tr><td>第 3 名</td><td class="num">5.61%</td><td style="width:45%"><div class="mini" style="width:5.6%"></div></td></tr><tr><td>第 4 名</td><td class="num">10.76%</td><td style="width:45%"><div class="mini" style="width:10.8%"></div></td></tr><tr><td>第 5 名</td><td class="num">15.16%</td><td style="width:45%"><div class="mini" style="width:15.2%"></div></td></tr><tr><td>第 6 名</td><td class="num">19.87%</td><td style="width:45%"><div class="mini" style="width:19.9%"></div></td></tr><tr><td>第 7 名</td><td class="num">21.65%</td><td style="width:45%"><div class="mini" style="width:21.6%"></div></td></tr><tr><td>第 8 名</td><td class="num">13.83%</td><td style="width:45%"><div class="mini" style="width:13.8%"></div></td></tr><tr><td>第 9 名</td><td class="num">7.41%</td><td style="width:45%"><div class="mini" style="width:7.4%"></div></td></tr><tr><td>第 10 名</td><td class="num">2.82%</td><td style="width:45%"><div class="mini" style="width:2.8%"></div></td></tr></tbody></table>
+  <div class="note">另有 5.96% 的达成情形分散在多队同分互咬的组合里，没有能简单说清的条件。</div>
+</section>
+<section class="card">
+  <div class="hero">
+    <span class="team">MRC</span>
+    <span class="goal">胜者组（最终排名 ≤ 4）</span>
+    <span class="prob ">25.73%</span>
+  </div>
+  <div class="bar"><span style="width:4.01%;background:#667eea" title="必然路径 4.01%"></span><span style="width:16.48%;background:#e0a03c" title="近似路径 16.48%"></span><span style="width:5.24%;background:#9aa3b2" title="其他达成情形 5.24%"></span></div><div class="legend"><span><i style="background:#667eea"></i>必然路径 4.01%</span><span><i style="background:#e0a03c"></i>近似路径 16.48%</span><span><i style="background:#9aa3b2"></i>其他达成情形 5.24%</span><span><i style="background:#eef0f5"></i>未达成 74.27%</span></div>
+  <div class="note">最强的单条条件：自己剩余 5 场<b>至少赢</b> 5 场 → 只要做到这一步就稳进，概率 4.01%。</div>
+  <h2>达成条件（满足即进）</h2><ol class="paths"><li class=""><div class="path-head"><span class="path-prob">4.01%</span><span class="tag own">必然达成</span><span class="tag own">靠自己</span></div><div class="conds">自己剩余 5 场<b>至少赢</b> 5 场</div></li></ol><h2>近似路径（条件满足时多数情况能进）</h2><ol class="paths"><li class="near"><div class="path-head"><span class="path-prob">16.48%</span><span class="tag near">约 88% 达成</span><span class="tag rival">看别人</span></div><div class="conds">自己剩余 5 场<b>赢</b> 4 场，且 最终净胜局 ≥ +2，且 GG <b>至少输</b> 2 场</div></li></ol>
+  <h2>至少要做到</h2><ul class="plain"><li>自己剩余 5 场<b>至少赢</b> 2 场</li><li>最终净胜局 ≥ -1</li></ul>
+  <h2>这样就悬了</h2><ul class="plain"><li class="dead">自己剩余 5 场最多<b>赢</b> 1 场 <small class="dim">（15.36% 的情形）</small></li></ul>
+  <h2>最终名次分布</h2>
+  <table class="rank"><thead><tr><th>最终名次</th><th>概率</th><th></th></tr></thead><tbody><tr><td>第 1 名</td><td class="num">0.85%</td><td style="width:45%"><div class="mini" style="width:0.9%"></div></td></tr><tr><td>第 2 名</td><td class="num">3.07%</td><td style="width:45%"><div class="mini" style="width:3.1%"></div></td></tr><tr><td>第 3 名</td><td class="num">7.66%</td><td style="width:45%"><div class="mini" style="width:7.7%"></div></td></tr><tr><td>第 4 名</td><td class="num">14.15%</td><td style="width:45%"><div class="mini" style="width:14.1%"></div></td></tr><tr><td>第 5 名</td><td class="num">18.74%</td><td style="width:45%"><div class="mini" style="width:18.7%"></div></td></tr><tr><td>第 6 名</td><td class="num">20.46%</td><td style="width:45%"><div class="mini" style="width:20.5%"></div></td></tr><tr><td>第 7 名</td><td class="num">18.43%</td><td style="width:45%"><div class="mini" style="width:18.4%"></div></td></tr><tr><td>第 8 名</td><td class="num">10.85%</td><td style="width:45%"><div class="mini" style="width:10.9%"></div></td></tr><tr><td>第 9 名</td><td class="num">4.86%</td><td style="width:45%"><div class="mini" style="width:4.9%"></div></td></tr><tr><td>第 10 名</td><td class="num">0.92%</td><td style="width:45%"><div class="mini" style="width:0.9%"></div></td></tr></tbody></table>
+  <div class="note">另有 7.24% 的达成情形分散在多队同分互咬的组合里，没有能简单说清的条件。</div>
+</section>
+<section class="card">
+  <div class="hero">
+    <span class="team">Wolves</span>
+    <span class="goal">胜者组（最终排名 ≤ 4）</span>
+    <span class="prob high">85.22%</span>
+  </div>
+  <div class="bar"><span style="width:66.53%;background:#667eea" title="必然路径 66.53%"></span><span style="width:9.39%;background:#e0a03c" title="近似路径 9.39%"></span><span style="width:9.30%;background:#9aa3b2" title="其他达成情形 9.30%"></span></div><div class="legend"><span><i style="background:#667eea"></i>必然路径 66.53%</span><span><i style="background:#e0a03c"></i>近似路径 9.39%</span><span><i style="background:#9aa3b2"></i>其他达成情形 9.30%</span><span><i style="background:#eef0f5"></i>未达成 14.78%</span></div>
+  <div class="note">最强的单条条件：自己剩余 6 场<b>至少赢</b> 4 场 → 只要做到这一步就稳进，概率 40.87%。</div>
+  <h2>达成条件（满足即进）</h2><ol class="paths"><li class=""><div class="path-head"><span class="path-prob">40.87%</span><span class="tag own">必然达成</span><span class="tag own">靠自己</span></div><div class="conds">自己剩余 6 场<b>至少赢</b> 4 场</div></li><li class=""><div class="path-head"><span class="path-prob">23.79%</span><span class="tag rival">必然达成</span><span class="tag rival">看别人</span></div><div class="conds">自己剩余 6 场<b>赢</b> 3 场，且 WBG <b>至少输</b> 2 场</div></li><li class=""><div class="path-head"><span class="path-prob">1.87%</span><span class="tag rival">必然达成</span><span class="tag rival">看别人</span></div><div class="conds">自己剩余 6 场<b>赢</b> 3 场，且 最终净胜局 ≥ +5，且 WBG <b>最多输</b> 1 场</div></li></ol><h2>近似路径（条件满足时多数情况能进）</h2><ol class="paths"><li class="near"><div class="path-head"><span class="path-prob">5.15%</span><span class="tag near">约 94% 达成</span><span class="tag rival">看别人</span></div><div class="conds">自己剩余 6 场<b>赢</b> 2 场，且 最终净胜局 &lt; +5，且 WBG <b>至少输</b> 3 场，且 MRC <b>至少输</b> 2 场</div></li><li class="near"><div class="path-head"><span class="path-prob">4.24%</span><span class="tag near">约 96% 达成</span><span class="tag rival">看别人</span></div><div class="conds">自己剩余 6 场<b>赢</b> 3 场，且 最终净胜局 &lt; +5，且 WBG <b>最多输</b> 1 场，且 ACT <b>最多输</b> 3 场</div></li></ol>
+  <h2>至少要做到</h2><ul class="plain"><li>自己剩余 6 场<b>至少赢</b> 1 场</li><li>最终净胜局 ≥ -3</li></ul>
+  
+  <h2>最终名次分布</h2>
+  <table class="rank"><thead><tr><th>最终名次</th><th>概率</th><th></th></tr></thead><tbody><tr><td>第 1 名</td><td class="num">25.20%</td><td style="width:45%"><div class="mini" style="width:25.2%"></div></td></tr><tr><td>第 2 名</td><td class="num">27.10%</td><td style="width:45%"><div class="mini" style="width:27.1%"></div></td></tr><tr><td>第 3 名</td><td class="num">20.50%</td><td style="width:45%"><div class="mini" style="width:20.5%"></div></td></tr><tr><td>第 4 名</td><td class="num">12.42%</td><td style="width:45%"><div class="mini" style="width:12.4%"></div></td></tr><tr><td>第 5 名</td><td class="num">8.05%</td><td style="width:45%"><div class="mini" style="width:8.0%"></div></td></tr><tr><td>第 6 名</td><td class="num">4.49%</td><td style="width:45%"><div class="mini" style="width:4.5%"></div></td></tr><tr><td>第 7 名</td><td class="num">1.78%</td><td style="width:45%"><div class="mini" style="width:1.8%"></div></td></tr><tr><td>第 8 名</td><td class="num">0.41%</td><td style="width:45%"><div class="mini" style="width:0.6%"></div></td></tr><tr><td>第 9 名</td><td class="num">0.05%</td><td style="width:45%"><div class="mini" style="width:0.6%"></div></td></tr><tr><td>第 10 名</td><td class="num">0.002%</td><td style="width:45%"><div class="mini" style="width:0.6%"></div></td></tr></tbody></table>
+  <div class="note">另有 9.78% 的达成情形分散在多队同分互咬的组合里，没有能简单说清的条件。</div>
+</section>
+<section class="card">
+  <div class="hero">
+    <span class="team">DOU5</span>
+    <span class="goal">胜者组（最终排名 ≤ 4）</span>
+    <span class="prob ">31.43%</span>
+  </div>
+  <div class="bar"><span style="width:8.74%;background:#667eea" title="必然路径 8.74%"></span><span style="width:20.43%;background:#e0a03c" title="近似路径 20.43%"></span><span style="width:2.25%;background:#9aa3b2" title="其他达成情形 2.25%"></span></div><div class="legend"><span><i style="background:#667eea"></i>必然路径 8.74%</span><span><i style="background:#e0a03c"></i>近似路径 20.43%</span><span><i style="background:#9aa3b2"></i>其他达成情形 2.25%</span><span><i style="background:#eef0f5"></i>未达成 68.57%</span></div>
+  
+  <h2>达成条件（满足即进）</h2><ol class="paths"><li class=""><div class="path-head"><span class="path-prob">7.40%</span><span class="tag net">必然达成</span><span class="tag net">比净胜</span></div><div class="conds">自己剩余 6 场<b>赢</b> 5 场，且 最终净胜局 ≥ +4</div></li><li class=""><div class="path-head"><span class="path-prob">1.34%</span><span class="tag own">必然达成</span><span class="tag own">靠自己</span></div><div class="conds">自己剩余 6 场<b>至少赢</b> 6 场</div></li></ol><h2>近似路径（条件满足时多数情况能进）</h2><ol class="paths"><li class="near"><div class="path-head"><span class="path-prob">19.74%</span><span class="tag near">约 81% 达成</span><span class="tag rival">看别人</span></div><div class="conds">自己剩余 6 场<b>赢</b> 4 场，且 最终净胜局 ≥ +1，且 GG <b>至少输</b> 2 场</div></li><li class="near"><div class="path-head"><span class="path-prob">0.69%</span><span class="tag near">约 100% 达成</span><span class="tag rival">看别人</span></div><div class="conds">自己剩余 6 场<b>赢</b> 5 场，且 最终净胜局 &lt; +4，且 TE <b>至少输</b> 3 场，且 WBG <b>至少输</b> 2 场</div></li></ol>
+  <h2>至少要做到</h2><ul class="plain"><li>自己剩余 6 场<b>至少赢</b> 3 场</li><li>最终净胜局 ≥ -2</li></ul>
+  <h2>这样就悬了</h2><ul class="plain"><li class="dead">自己剩余 6 场最多<b>赢</b> 1 场 <small class="dim">（11.82% 的情形）</small></li></ul>
+  <h2>最终名次分布</h2>
+  <table class="rank"><thead><tr><th>最终名次</th><th>概率</th><th></th></tr></thead><tbody><tr><td>第 1 名</td><td class="num">1.83%</td><td style="width:45%"><div class="mini" style="width:1.8%"></div></td></tr><tr><td>第 2 名</td><td class="num">5.17%</td><td style="width:45%"><div class="mini" style="width:5.2%"></div></td></tr><tr><td>第 3 名</td><td class="num">9.52%</td><td style="width:45%"><div class="mini" style="width:9.5%"></div></td></tr><tr><td>第 4 名</td><td class="num">14.91%</td><td style="width:45%"><div class="mini" style="width:14.9%"></div></td></tr><tr><td>第 5 名</td><td class="num">17.73%</td><td style="width:45%"><div class="mini" style="width:17.7%"></div></td></tr><tr><td>第 6 名</td><td class="num">19.28%</td><td style="width:45%"><div class="mini" style="width:19.3%"></div></td></tr><tr><td>第 7 名</td><td class="num">16.58%</td><td style="width:45%"><div class="mini" style="width:16.6%"></div></td></tr><tr><td>第 8 名</td><td class="num">9.50%</td><td style="width:45%"><div class="mini" style="width:9.5%"></div></td></tr><tr><td>第 9 名</td><td class="num">4.24%</td><td style="width:45%"><div class="mini" style="width:4.2%"></div></td></tr><tr><td>第 10 名</td><td class="num">1.25%</td><td style="width:45%"><div class="mini" style="width:1.3%"></div></td></tr></tbody></table>
+  <div class="note">另有 5.94% 的达成情形分散在多队同分互咬的组合里，没有能简单说清的条件。</div>
+</section>
+<section class="card">
+  <div class="hero">
+    <span class="team">ASC</span>
+    <span class="goal">胜者组（最终排名 ≤ 4）</span>
+    <span class="prob low">0.14%</span>
+  </div>
+  <div class="bar"><span style="width:0.14%;background:#9aa3b2" title="其他达成情形 0.14%"></span></div><div class="legend"><span><i style="background:#9aa3b2"></i>其他达成情形 0.14%</span><span><i style="background:#eef0f5"></i>未达成 99.86%</span></div>
+  
+  <h2>达成条件</h2><ul class="plain"><li>没有能用简单条件概括的路径，所有情形都依赖多队同分的细微互咬（总概率 0.14%）。</li></ul>
+  <h2>至少要做到</h2><ul class="plain"><li>自己剩余 5 场<b>至少赢</b> 4 场</li><li>最终净胜局 ≥ -5</li></ul>
+  <h2>这样就悬了</h2><ul class="plain"><li class="dead">自己剩余 5 场最多<b>赢</b> 3 场 <small class="dim">（86.15% 的情形）</small></li></ul>
+  <h2>最终名次分布</h2>
+  <table class="rank"><thead><tr><th>最终名次</th><th>概率</th><th></th></tr></thead><tbody><tr><td>第 3 名</td><td class="num">0.006%</td><td style="width:45%"><div class="mini" style="width:0.6%"></div></td></tr><tr><td>第 4 名</td><td class="num">0.13%</td><td style="width:45%"><div class="mini" style="width:0.6%"></div></td></tr><tr><td>第 5 名</td><td class="num">0.66%</td><td style="width:45%"><div class="mini" style="width:0.7%"></div></td></tr><tr><td>第 6 名</td><td class="num">1.92%</td><td style="width:45%"><div class="mini" style="width:1.9%"></div></td></tr><tr><td>第 7 名</td><td class="num">5.85%</td><td style="width:45%"><div class="mini" style="width:5.8%"></div></td></tr><tr><td>第 8 名</td><td class="num">14.64%</td><td style="width:45%"><div class="mini" style="width:14.6%"></div></td></tr><tr><td>第 9 名</td><td class="num">27.91%</td><td style="width:45%"><div class="mini" style="width:27.9%"></div></td></tr><tr><td>第 10 名</td><td class="num">48.88%</td><td style="width:45%"><div class="mini" style="width:48.9%"></div></td></tr></tbody></table>
+  
+</section>
+<section class="card">
+  <div class="hero">
+    <span class="team">TE</span>
+    <span class="goal">胜者组（最终排名 ≤ 4）</span>
+    <span class="prob low">2.53%</span>
+  </div>
+  <div class="bar"><span style="width:0.17%;background:#667eea" title="必然路径 0.17%"></span><span style="width:0.50%;background:#e0a03c" title="近似路径 0.50%"></span><span style="width:1.85%;background:#9aa3b2" title="其他达成情形 1.85%"></span></div><div class="legend"><span><i style="background:#667eea"></i>必然路径 0.17%</span><span><i style="background:#e0a03c"></i>近似路径 0.50%</span><span><i style="background:#9aa3b2"></i>其他达成情形 1.85%</span><span><i style="background:#eef0f5"></i>未达成 97.47%</span></div>
+  
+  <h2>达成条件（满足即进）</h2><ol class="paths"><li class=""><div class="path-head"><span class="path-prob">0.17%</span><span class="tag rival">必然达成</span><span class="tag rival">看别人</span></div><div class="conds">自己剩余 6 场<b>全赢</b>，且 MRC <b>最多输</b> 2 场</div></li></ol><h2>近似路径（条件满足时多数情况能进）</h2><ol class="paths"><li class="near"><div class="path-head"><span class="path-prob">0.17%</span><span class="tag near">约 97% 达成</span><span class="tag rival">看别人</span></div><div class="conds">自己剩余 6 场<b>全赢</b>，且 MRC <b>至少输</b> 3 场，且 Gr <b>击败</b> ACT</div></li><li class="near"><div class="path-head"><span class="path-prob">0.17%</span><span class="tag near">约 87% 达成</span><span class="tag rival">看别人</span></div><div class="conds">自己剩余 6 场<b>赢</b> 5 场，且 最终净胜局 ≥ +0，且 WBG <b>至少输</b> 3 场，且 DOU5 <b>至少输</b> 3 场</div></li><li class="near"><div class="path-head"><span class="path-prob">0.16%</span><span class="tag near">约 99% 达成</span><span class="tag rival">看别人</span></div><div class="conds">自己剩余 6 场<b>全赢</b>，且 MRC <b>至少输</b> 3 场，且 ACT <b>击败</b> Gr</div></li></ol>
+  <h2>至少要做到</h2><ul class="plain"><li>自己剩余 6 场<b>至少赢</b> 4 场</li><li>最终净胜局 ≥ -9</li></ul>
+  <h2>这样就悬了</h2><ul class="plain"><li class="dead">自己剩余 6 场最多<b>赢</b> 3 场 <small class="dim">（80.14% 的情形）</small></li></ul>
+  <h2>最终名次分布</h2>
+  <table class="rank"><thead><tr><th>最终名次</th><th>概率</th><th></th></tr></thead><tbody><tr><td>第 1 名</td><td class="num">0.012%</td><td style="width:45%"><div class="mini" style="width:0.6%"></div></td></tr><tr><td>第 2 名</td><td class="num">0.12%</td><td style="width:45%"><div class="mini" style="width:0.6%"></div></td></tr><tr><td>第 3 名</td><td class="num">0.50%</td><td style="width:45%"><div class="mini" style="width:0.6%"></div></td></tr><tr><td>第 4 名</td><td class="num">1.89%</td><td style="width:45%"><div class="mini" style="width:1.9%"></div></td></tr><tr><td>第 5 名</td><td class="num">3.97%</td><td style="width:45%"><div class="mini" style="width:4.0%"></div></td></tr><tr><td>第 6 名</td><td class="num">7.71%</td><td style="width:45%"><div class="mini" style="width:7.7%"></div></td></tr><tr><td>第 7 名</td><td class="num">14.08%</td><td style="width:45%"><div class="mini" style="width:14.1%"></div></td></tr><tr><td>第 8 名</td><td class="num">25.39%</td><td style="width:45%"><div class="mini" style="width:25.4%"></div></td></tr><tr><td>第 9 名</td><td class="num">26.73%</td><td style="width:45%"><div class="mini" style="width:26.7%"></div></td></tr><tr><td>第 10 名</td><td class="num">19.59%</td><td style="width:45%"><div class="mini" style="width:19.6%"></div></td></tr></tbody></table>
+  <div class="note">另有 1.88% 的达成情形分散在多队同分互咬的组合里，没有能简单说清的条件。</div>
+</section>
+  <footer>条件优先级：靠自己 &gt; 比净胜局 &gt; 指望其他队伍；路径按概率从高到低排列。</footer>
+</div>
+</body>
+</html>

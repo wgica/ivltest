@@ -1,0 +1,1309 @@
+{
+  "goal": {
+    "rank": 4,
+    "exact": false,
+    "label": "胜者组（最终排名 ≤ 4）"
+  },
+  "sims": 200000,
+  "seed": 20260101,
+  "teams": [
+    {
+      "team": "Gr",
+      "prob": 0.820005,
+      "coverage": 0.693175,
+      "residual": 0.12683,
+      "necessary": [
+        {
+          "text": "自己剩余 5 场至少赢 1 场",
+          "layer": "own"
+        },
+        {
+          "text": "最终净胜局 ≥ -2",
+          "layer": "net"
+        }
+      ],
+      "paths": [
+        {
+          "text": "自己剩余 5 场至少赢 4 场",
+          "prob": 0.286675,
+          "rate": 1.0,
+          "certain": true,
+          "layer": "own",
+          "conditions": [
+            {
+              "text": "自己剩余 5 场至少赢 4 场",
+              "layer": "own"
+            }
+          ]
+        },
+        {
+          "text": "自己剩余 5 场赢 3 场，且 WBG 至少输 2 场",
+          "prob": 0.26976,
+          "rate": 0.9995922301304864,
+          "certain": true,
+          "layer": "rival",
+          "conditions": [
+            {
+              "text": "自己剩余 5 场赢 3 场",
+              "layer": "own"
+            },
+            {
+              "text": "WBG 至少输 2 场",
+              "layer": "rival"
+            }
+          ]
+        },
+        {
+          "text": "自己剩余 5 场赢 3 场，且 WBG 最多输 1 场，且 Wolves 至少输 4 场",
+          "prob": 0.02989,
+          "rate": 0.9993308798929408,
+          "certain": true,
+          "layer": "rival",
+          "conditions": [
+            {
+              "text": "自己剩余 5 场赢 3 场",
+              "layer": "own"
+            },
+            {
+              "text": "WBG 最多输 1 场",
+              "layer": "rival"
+            },
+            {
+              "text": "Wolves 至少输 4 场",
+              "layer": "rival"
+            }
+          ]
+        },
+        {
+          "text": "自己剩余 5 场赢 2 场，且 最终净胜局 < +6，且 WBG 至少输 3 场，且 MRC 至少输 2 场",
+          "prob": 0.07546,
+          "rate": 0.9483832494036576,
+          "certain": false,
+          "layer": "rival",
+          "conditions": [
+            {
+              "text": "自己剩余 5 场赢 2 场",
+              "layer": "own"
+            },
+            {
+              "text": "WBG 至少输 3 场",
+              "layer": "rival"
+            },
+            {
+              "text": "MRC 至少输 2 场",
+              "layer": "rival"
+            },
+            {
+              "text": "最终净胜局 < +6",
+              "layer": "net"
+            }
+          ]
+        },
+        {
+          "text": "自己剩余 5 场赢 3 场，且 最终净胜局 ≥ +3，且 WBG 最多输 1 场，且 Wolves 最多输 3 场",
+          "prob": 0.036125,
+          "rate": 0.9803460207612457,
+          "certain": false,
+          "layer": "rival",
+          "conditions": [
+            {
+              "text": "自己剩余 5 场赢 3 场",
+              "layer": "own"
+            },
+            {
+              "text": "WBG 最多输 1 场",
+              "layer": "rival"
+            },
+            {
+              "text": "Wolves 最多输 3 场",
+              "layer": "rival"
+            },
+            {
+              "text": "最终净胜局 ≥ +3",
+              "layer": "net"
+            }
+          ]
+        }
+      ],
+      "doomed": [
+        {
+          "text": "自己剩余 5 场全输",
+          "prob": 0.014735
+        }
+      ],
+      "rank_dist": [
+        {
+          "rank": 1,
+          "prob": 0.20378
+        },
+        {
+          "rank": 2,
+          "prob": 0.233715
+        },
+        {
+          "rank": 3,
+          "prob": 0.230205
+        },
+        {
+          "rank": 4,
+          "prob": 0.152305
+        },
+        {
+          "rank": 5,
+          "prob": 0.09892
+        },
+        {
+          "rank": 6,
+          "prob": 0.05529
+        },
+        {
+          "rank": 7,
+          "prob": 0.02153
+        },
+        {
+          "rank": 8,
+          "prob": 0.003925
+        },
+        {
+          "rank": 9,
+          "prob": 0.00033
+        }
+      ]
+    },
+    {
+      "team": "ACT",
+      "prob": 0.946255,
+      "coverage": 0.87673,
+      "residual": 0.06952499999999995,
+      "necessary": [
+        {
+          "text": "最终净胜局 ≥ -2",
+          "layer": "net"
+        }
+      ],
+      "paths": [
+        {
+          "text": "自己剩余 5 场至少赢 3 场",
+          "prob": 0.56958,
+          "rate": 1.0,
+          "certain": true,
+          "layer": "own",
+          "conditions": [
+            {
+              "text": "自己剩余 5 场至少赢 3 场",
+              "layer": "own"
+            }
+          ]
+        },
+        {
+          "text": "自己剩余 5 场赢 2 场，且 WBG 至少输 2 场",
+          "prob": 0.211965,
+          "rate": 0.9996933455995094,
+          "certain": true,
+          "layer": "rival",
+          "conditions": [
+            {
+              "text": "自己剩余 5 场赢 2 场",
+              "layer": "own"
+            },
+            {
+              "text": "WBG 至少输 2 场",
+              "layer": "rival"
+            }
+          ]
+        },
+        {
+          "text": "自己剩余 5 场赢 2 场，且 WBG 最多输 1 场，且 Gr 至少输 3 场",
+          "prob": 0.03432,
+          "rate": 0.9992715617715617,
+          "certain": true,
+          "layer": "rival",
+          "conditions": [
+            {
+              "text": "自己剩余 5 场赢 2 场",
+              "layer": "own"
+            },
+            {
+              "text": "WBG 最多输 1 场",
+              "layer": "rival"
+            },
+            {
+              "text": "Gr 至少输 3 场",
+              "layer": "rival"
+            }
+          ]
+        },
+        {
+          "text": "自己剩余 5 场赢 2 场，且 最终净胜局 < +7，且 WBG 最多输 1 场，且 Gr 最多输 2 场",
+          "prob": 0.038495,
+          "rate": 0.9785686452786077,
+          "certain": false,
+          "layer": "rival",
+          "conditions": [
+            {
+              "text": "自己剩余 5 场赢 2 场",
+              "layer": "own"
+            },
+            {
+              "text": "WBG 最多输 1 场",
+              "layer": "rival"
+            },
+            {
+              "text": "Gr 最多输 2 场",
+              "layer": "rival"
+            },
+            {
+              "text": "最终净胜局 < +7",
+              "layer": "net"
+            }
+          ]
+        },
+        {
+          "text": "自己剩余 5 场赢 1 场，且 最终净胜局 ≥ +0，且 WBG 至少输 3 场，且 DOU5 至少输 3 场",
+          "prob": 0.02399,
+          "rate": 0.9706127553147145,
+          "certain": false,
+          "layer": "rival",
+          "conditions": [
+            {
+              "text": "自己剩余 5 场赢 1 场",
+              "layer": "own"
+            },
+            {
+              "text": "WBG 至少输 3 场",
+              "layer": "rival"
+            },
+            {
+              "text": "DOU5 至少输 3 场",
+              "layer": "rival"
+            },
+            {
+              "text": "最终净胜局 ≥ +0",
+              "layer": "net"
+            }
+          ]
+        }
+      ],
+      "doomed": [],
+      "rank_dist": [
+        {
+          "rank": 1,
+          "prob": 0.445915
+        },
+        {
+          "rank": 2,
+          "prob": 0.27011
+        },
+        {
+          "rank": 3,
+          "prob": 0.15458
+        },
+        {
+          "rank": 4,
+          "prob": 0.07565
+        },
+        {
+          "rank": 5,
+          "prob": 0.037355
+        },
+        {
+          "rank": 6,
+          "prob": 0.013045
+        },
+        {
+          "rank": 7,
+          "prob": 0.00318
+        },
+        {
+          "rank": 8,
+          "prob": 0.000165
+        }
+      ]
+    },
+    {
+      "team": "FPX.ZQ",
+      "prob": 0.010235,
+      "coverage": 0.0,
+      "residual": 0.010235,
+      "necessary": [
+        {
+          "text": "自己剩余 5 场至少赢 4 场",
+          "layer": "own"
+        },
+        {
+          "text": "最终净胜局 ≥ +0",
+          "layer": "net"
+        }
+      ],
+      "paths": [],
+      "doomed": [
+        {
+          "text": "自己剩余 5 场最多赢 3 场",
+          "prob": 0.80674
+        }
+      ],
+      "rank_dist": [
+        {
+          "rank": 2,
+          "prob": 5e-06
+        },
+        {
+          "rank": 3,
+          "prob": 0.0007
+        },
+        {
+          "rank": 4,
+          "prob": 0.00953
+        },
+        {
+          "rank": 5,
+          "prob": 0.02708
+        },
+        {
+          "rank": 6,
+          "prob": 0.066745
+        },
+        {
+          "rank": 7,
+          "prob": 0.125355
+        },
+        {
+          "rank": 8,
+          "prob": 0.22603
+        },
+        {
+          "rank": 9,
+          "prob": 0.28018
+        },
+        {
+          "rank": 10,
+          "prob": 0.264375
+        }
+      ]
+    },
+    {
+      "team": "WBG",
+      "prob": 0.580475,
+      "coverage": 0.47446,
+      "residual": 0.10601499999999997,
+      "necessary": [
+        {
+          "text": "自己剩余 5 场至少赢 2 场",
+          "layer": "own"
+        },
+        {
+          "text": "最终净胜局 ≥ -1",
+          "layer": "net"
+        }
+      ],
+      "paths": [
+        {
+          "text": "自己剩余 5 场赢 4 场，且 最终净胜局 ≥ +4",
+          "prob": 0.17482,
+          "rate": 0.9994565839148839,
+          "certain": true,
+          "layer": "net",
+          "conditions": [
+            {
+              "text": "自己剩余 5 场赢 4 场",
+              "layer": "own"
+            },
+            {
+              "text": "最终净胜局 ≥ +4",
+              "layer": "net"
+            }
+          ]
+        },
+        {
+          "text": "自己剩余 5 场至少赢 5 场",
+          "prob": 0.04021,
+          "rate": 1.0,
+          "certain": true,
+          "layer": "own",
+          "conditions": [
+            {
+              "text": "自己剩余 5 场至少赢 5 场",
+              "layer": "own"
+            }
+          ]
+        },
+        {
+          "text": "自己剩余 5 场赢 3 场，且 最终净胜局 ≥ +2，且 GG 至少输 2 场",
+          "prob": 0.28633,
+          "rate": 0.9063842419585793,
+          "certain": false,
+          "layer": "rival",
+          "conditions": [
+            {
+              "text": "自己剩余 5 场赢 3 场",
+              "layer": "own"
+            },
+            {
+              "text": "GG 至少输 2 场",
+              "layer": "rival"
+            },
+            {
+              "text": "最终净胜局 ≥ +2",
+              "layer": "net"
+            }
+          ]
+        }
+      ],
+      "doomed": [
+        {
+          "text": "自己剩余 5 场全输",
+          "prob": 0.02181
+        }
+      ],
+      "rank_dist": [
+        {
+          "rank": 1,
+          "prob": 0.06536
+        },
+        {
+          "rank": 2,
+          "prob": 0.11867
+        },
+        {
+          "rank": 3,
+          "prob": 0.176585
+        },
+        {
+          "rank": 4,
+          "prob": 0.21986
+        },
+        {
+          "rank": 5,
+          "prob": 0.193595
+        },
+        {
+          "rank": 6,
+          "prob": 0.127685
+        },
+        {
+          "rank": 7,
+          "prob": 0.06623
+        },
+        {
+          "rank": 8,
+          "prob": 0.023645
+        },
+        {
+          "rank": 9,
+          "prob": 0.00746
+        },
+        {
+          "rank": 10,
+          "prob": 0.00091
+        }
+      ]
+    },
+    {
+      "team": "GG",
+      "prob": 0.19262,
+      "coverage": 0.133045,
+      "residual": 0.05957500000000002,
+      "necessary": [
+        {
+          "text": "自己剩余 6 场至少赢 3 场",
+          "layer": "own"
+        },
+        {
+          "text": "最终净胜局 ≥ -4",
+          "layer": "net"
+        }
+      ],
+      "paths": [
+        {
+          "text": "自己剩余 6 场至少赢 6 场",
+          "prob": 0.00926,
+          "rate": 1.0,
+          "certain": true,
+          "layer": "own",
+          "conditions": [
+            {
+              "text": "自己剩余 6 场至少赢 6 场",
+              "layer": "own"
+            }
+          ]
+        },
+        {
+          "text": "自己剩余 6 场赢 5 场，且 最终净胜局 ≥ +6",
+          "prob": 0.008505,
+          "rate": 0.9994121105232217,
+          "certain": true,
+          "layer": "net",
+          "conditions": [
+            {
+              "text": "自己剩余 6 场赢 5 场",
+              "layer": "own"
+            },
+            {
+              "text": "最终净胜局 ≥ +6",
+              "layer": "net"
+            }
+          ]
+        },
+        {
+          "text": "自己剩余 6 场赢 5 场，且 最终净胜局 < +6，且 ACT 至少输 4 场",
+          "prob": 0.00798,
+          "rate": 1.0,
+          "certain": true,
+          "layer": "rival",
+          "conditions": [
+            {
+              "text": "自己剩余 6 场赢 5 场",
+              "layer": "own"
+            },
+            {
+              "text": "ACT 至少输 4 场",
+              "layer": "rival"
+            },
+            {
+              "text": "最终净胜局 < +6",
+              "layer": "net"
+            }
+          ]
+        },
+        {
+          "text": "自己剩余 6 场赢 4 场，且 最终净胜局 < +6，且 WBG 至少输 3 场，且 MRC 至少输 2 场",
+          "prob": 0.071555,
+          "rate": 0.8536789881909022,
+          "certain": false,
+          "layer": "rival",
+          "conditions": [
+            {
+              "text": "自己剩余 6 场赢 4 场",
+              "layer": "own"
+            },
+            {
+              "text": "WBG 至少输 3 场",
+              "layer": "rival"
+            },
+            {
+              "text": "MRC 至少输 2 场",
+              "layer": "rival"
+            },
+            {
+              "text": "最终净胜局 < +6",
+              "layer": "net"
+            }
+          ]
+        },
+        {
+          "text": "自己剩余 6 场赢 5 场，且 最终净胜局 < +6，且 ACT 最多输 3 场，且 WBG 至少输 2 场",
+          "prob": 0.037495,
+          "rate": 0.9967995732764369,
+          "certain": false,
+          "layer": "rival",
+          "conditions": [
+            {
+              "text": "自己剩余 6 场赢 5 场",
+              "layer": "own"
+            },
+            {
+              "text": "ACT 最多输 3 场",
+              "layer": "rival"
+            },
+            {
+              "text": "WBG 至少输 2 场",
+              "layer": "rival"
+            },
+            {
+              "text": "最终净胜局 < +6",
+              "layer": "net"
+            }
+          ]
+        },
+        {
+          "text": "自己剩余 6 场赢 5 场，且 最终净胜局 < +6，且 ACT 最多输 3 场，且 WBG 最多输 1 场",
+          "prob": 0.00973,
+          "rate": 0.909044193216855,
+          "certain": false,
+          "layer": "rival",
+          "conditions": [
+            {
+              "text": "自己剩余 6 场赢 5 场",
+              "layer": "own"
+            },
+            {
+              "text": "ACT 最多输 3 场",
+              "layer": "rival"
+            },
+            {
+              "text": "WBG 最多输 1 场",
+              "layer": "rival"
+            },
+            {
+              "text": "最终净胜局 < +6",
+              "layer": "net"
+            }
+          ]
+        }
+      ],
+      "doomed": [
+        {
+          "text": "自己剩余 6 场赢 2 场，且 最终净胜局 < +0",
+          "prob": 0.255385
+        },
+        {
+          "text": "自己剩余 6 场最多赢 1 场",
+          "prob": 0.15254
+        }
+      ],
+      "rank_dist": [
+        {
+          "rank": 1,
+          "prob": 0.006
+        },
+        {
+          "rank": 2,
+          "prob": 0.022925
+        },
+        {
+          "rank": 3,
+          "prob": 0.056095
+        },
+        {
+          "rank": 4,
+          "prob": 0.1076
+        },
+        {
+          "rank": 5,
+          "prob": 0.151575
+        },
+        {
+          "rank": 6,
+          "prob": 0.19866
+        },
+        {
+          "rank": 7,
+          "prob": 0.216485
+        },
+        {
+          "rank": 8,
+          "prob": 0.13833
+        },
+        {
+          "rank": 9,
+          "prob": 0.074135
+        },
+        {
+          "rank": 10,
+          "prob": 0.028195
+        }
+      ]
+    },
+    {
+      "team": "MRC",
+      "prob": 0.25733,
+      "coverage": 0.18493,
+      "residual": 0.07239999999999999,
+      "necessary": [
+        {
+          "text": "自己剩余 5 场至少赢 2 场",
+          "layer": "own"
+        },
+        {
+          "text": "最终净胜局 ≥ -1",
+          "layer": "net"
+        }
+      ],
+      "paths": [
+        {
+          "text": "自己剩余 5 场至少赢 5 场",
+          "prob": 0.040085,
+          "rate": 0.9992515903704627,
+          "certain": true,
+          "layer": "own",
+          "conditions": [
+            {
+              "text": "自己剩余 5 场至少赢 5 场",
+              "layer": "own"
+            }
+          ]
+        },
+        {
+          "text": "自己剩余 5 场赢 4 场，且 最终净胜局 ≥ +2，且 GG 至少输 2 场",
+          "prob": 0.164815,
+          "rate": 0.8790158662743076,
+          "certain": false,
+          "layer": "rival",
+          "conditions": [
+            {
+              "text": "自己剩余 5 场赢 4 场",
+              "layer": "own"
+            },
+            {
+              "text": "GG 至少输 2 场",
+              "layer": "rival"
+            },
+            {
+              "text": "最终净胜局 ≥ +2",
+              "layer": "net"
+            }
+          ]
+        }
+      ],
+      "doomed": [
+        {
+          "text": "自己剩余 5 场最多赢 1 场",
+          "prob": 0.153645
+        }
+      ],
+      "rank_dist": [
+        {
+          "rank": 1,
+          "prob": 0.008515
+        },
+        {
+          "rank": 2,
+          "prob": 0.030715
+        },
+        {
+          "rank": 3,
+          "prob": 0.076605
+        },
+        {
+          "rank": 4,
+          "prob": 0.141495
+        },
+        {
+          "rank": 5,
+          "prob": 0.18744
+        },
+        {
+          "rank": 6,
+          "prob": 0.204605
+        },
+        {
+          "rank": 7,
+          "prob": 0.18432
+        },
+        {
+          "rank": 8,
+          "prob": 0.10851
+        },
+        {
+          "rank": 9,
+          "prob": 0.04855
+        },
+        {
+          "rank": 10,
+          "prob": 0.009245
+        }
+      ]
+    },
+    {
+      "team": "Wolves",
+      "prob": 0.85217,
+      "coverage": 0.754415,
+      "residual": 0.09775500000000004,
+      "necessary": [
+        {
+          "text": "自己剩余 6 场至少赢 1 场",
+          "layer": "own"
+        },
+        {
+          "text": "最终净胜局 ≥ -3",
+          "layer": "net"
+        }
+      ],
+      "paths": [
+        {
+          "text": "自己剩余 6 场至少赢 4 场",
+          "prob": 0.408675,
+          "rate": 1.0,
+          "certain": true,
+          "layer": "own",
+          "conditions": [
+            {
+              "text": "自己剩余 6 场至少赢 4 场",
+              "layer": "own"
+            }
+          ]
+        },
+        {
+          "text": "自己剩余 6 场赢 3 场，且 WBG 至少输 2 场",
+          "prob": 0.23789,
+          "rate": 0.9995165832948001,
+          "certain": true,
+          "layer": "rival",
+          "conditions": [
+            {
+              "text": "自己剩余 6 场赢 3 场",
+              "layer": "own"
+            },
+            {
+              "text": "WBG 至少输 2 场",
+              "layer": "rival"
+            }
+          ]
+        },
+        {
+          "text": "自己剩余 6 场赢 3 场，且 最终净胜局 ≥ +5，且 WBG 最多输 1 场",
+          "prob": 0.01871,
+          "rate": 0.9994655264564404,
+          "certain": true,
+          "layer": "rival",
+          "conditions": [
+            {
+              "text": "自己剩余 6 场赢 3 场",
+              "layer": "own"
+            },
+            {
+              "text": "WBG 最多输 1 场",
+              "layer": "rival"
+            },
+            {
+              "text": "最终净胜局 ≥ +5",
+              "layer": "net"
+            }
+          ]
+        },
+        {
+          "text": "自己剩余 6 场赢 2 场，且 最终净胜局 < +5，且 WBG 至少输 3 场，且 MRC 至少输 2 场",
+          "prob": 0.051495,
+          "rate": 0.9406738518302747,
+          "certain": false,
+          "layer": "rival",
+          "conditions": [
+            {
+              "text": "自己剩余 6 场赢 2 场",
+              "layer": "own"
+            },
+            {
+              "text": "WBG 至少输 3 场",
+              "layer": "rival"
+            },
+            {
+              "text": "MRC 至少输 2 场",
+              "layer": "rival"
+            },
+            {
+              "text": "最终净胜局 < +5",
+              "layer": "net"
+            }
+          ]
+        },
+        {
+          "text": "自己剩余 6 场赢 3 场，且 最终净胜局 < +5，且 WBG 最多输 1 场，且 ACT 最多输 3 场",
+          "prob": 0.042415,
+          "rate": 0.9625132618177532,
+          "certain": false,
+          "layer": "rival",
+          "conditions": [
+            {
+              "text": "自己剩余 6 场赢 3 场",
+              "layer": "own"
+            },
+            {
+              "text": "WBG 最多输 1 场",
+              "layer": "rival"
+            },
+            {
+              "text": "ACT 最多输 3 场",
+              "layer": "rival"
+            },
+            {
+              "text": "最终净胜局 < +5",
+              "layer": "net"
+            }
+          ]
+        }
+      ],
+      "doomed": [],
+      "rank_dist": [
+        {
+          "rank": 1,
+          "prob": 0.25203
+        },
+        {
+          "rank": 2,
+          "prob": 0.27096
+        },
+        {
+          "rank": 3,
+          "prob": 0.204995
+        },
+        {
+          "rank": 4,
+          "prob": 0.124185
+        },
+        {
+          "rank": 5,
+          "prob": 0.080485
+        },
+        {
+          "rank": 6,
+          "prob": 0.044895
+        },
+        {
+          "rank": 7,
+          "prob": 0.017805
+        },
+        {
+          "rank": 8,
+          "prob": 0.004115
+        },
+        {
+          "rank": 9,
+          "prob": 0.00051
+        },
+        {
+          "rank": 10,
+          "prob": 2e-05
+        }
+      ]
+    },
+    {
+      "team": "DOU5",
+      "prob": 0.31428,
+      "coverage": 0.25486,
+      "residual": 0.05942000000000003,
+      "necessary": [
+        {
+          "text": "自己剩余 6 场至少赢 3 场",
+          "layer": "own"
+        },
+        {
+          "text": "最终净胜局 ≥ -2",
+          "layer": "net"
+        }
+      ],
+      "paths": [
+        {
+          "text": "自己剩余 6 场赢 5 场，且 最终净胜局 ≥ +4",
+          "prob": 0.073985,
+          "rate": 0.999053862269379,
+          "certain": true,
+          "layer": "net",
+          "conditions": [
+            {
+              "text": "自己剩余 6 场赢 5 场",
+              "layer": "own"
+            },
+            {
+              "text": "最终净胜局 ≥ +4",
+              "layer": "net"
+            }
+          ]
+        },
+        {
+          "text": "自己剩余 6 场至少赢 6 场",
+          "prob": 0.01343,
+          "rate": 1.0,
+          "certain": true,
+          "layer": "own",
+          "conditions": [
+            {
+              "text": "自己剩余 6 场至少赢 6 场",
+              "layer": "own"
+            }
+          ]
+        },
+        {
+          "text": "自己剩余 6 场赢 4 场，且 最终净胜局 ≥ +1，且 GG 至少输 2 场",
+          "prob": 0.197435,
+          "rate": 0.8136095423810368,
+          "certain": false,
+          "layer": "rival",
+          "conditions": [
+            {
+              "text": "自己剩余 6 场赢 4 场",
+              "layer": "own"
+            },
+            {
+              "text": "GG 至少输 2 场",
+              "layer": "rival"
+            },
+            {
+              "text": "最终净胜局 ≥ +1",
+              "layer": "net"
+            }
+          ]
+        },
+        {
+          "text": "自己剩余 6 场赢 5 场，且 最终净胜局 < +4，且 TE 至少输 3 场，且 WBG 至少输 2 场",
+          "prob": 0.006895,
+          "rate": 0.9978245105148659,
+          "certain": false,
+          "layer": "rival",
+          "conditions": [
+            {
+              "text": "自己剩余 6 场赢 5 场",
+              "layer": "own"
+            },
+            {
+              "text": "TE 至少输 3 场",
+              "layer": "rival"
+            },
+            {
+              "text": "WBG 至少输 2 场",
+              "layer": "rival"
+            },
+            {
+              "text": "最终净胜局 < +4",
+              "layer": "net"
+            }
+          ]
+        }
+      ],
+      "doomed": [
+        {
+          "text": "自己剩余 6 场最多赢 1 场",
+          "prob": 0.118175
+        }
+      ],
+      "rank_dist": [
+        {
+          "rank": 1,
+          "prob": 0.01828
+        },
+        {
+          "rank": 2,
+          "prob": 0.051655
+        },
+        {
+          "rank": 3,
+          "prob": 0.0952
+        },
+        {
+          "rank": 4,
+          "prob": 0.149145
+        },
+        {
+          "rank": 5,
+          "prob": 0.17729
+        },
+        {
+          "rank": 6,
+          "prob": 0.192775
+        },
+        {
+          "rank": 7,
+          "prob": 0.165795
+        },
+        {
+          "rank": 8,
+          "prob": 0.09497
+        },
+        {
+          "rank": 9,
+          "prob": 0.042385
+        },
+        {
+          "rank": 10,
+          "prob": 0.012505
+        }
+      ]
+    },
+    {
+      "team": "ASC",
+      "prob": 0.00138,
+      "coverage": 0.0,
+      "residual": 0.00138,
+      "necessary": [
+        {
+          "text": "自己剩余 5 场至少赢 4 场",
+          "layer": "own"
+        },
+        {
+          "text": "最终净胜局 ≥ -5",
+          "layer": "net"
+        }
+      ],
+      "paths": [],
+      "doomed": [
+        {
+          "text": "自己剩余 5 场最多赢 3 场",
+          "prob": 0.86146
+        }
+      ],
+      "rank_dist": [
+        {
+          "rank": 3,
+          "prob": 6e-05
+        },
+        {
+          "rank": 4,
+          "prob": 0.00132
+        },
+        {
+          "rank": 5,
+          "prob": 0.00658
+        },
+        {
+          "rank": 6,
+          "prob": 0.019245
+        },
+        {
+          "rank": 7,
+          "prob": 0.058455
+        },
+        {
+          "rank": 8,
+          "prob": 0.1464
+        },
+        {
+          "rank": 9,
+          "prob": 0.279125
+        },
+        {
+          "rank": 10,
+          "prob": 0.488815
+        }
+      ]
+    },
+    {
+      "team": "TE",
+      "prob": 0.02525,
+      "coverage": 0.006455,
+      "residual": 0.018795000000000003,
+      "necessary": [
+        {
+          "text": "自己剩余 6 场至少赢 4 场",
+          "layer": "own"
+        },
+        {
+          "text": "最终净胜局 ≥ -9",
+          "layer": "net"
+        }
+      ],
+      "paths": [
+        {
+          "text": "自己剩余 6 场全赢，且 MRC 最多输 2 场",
+          "prob": 0.001705,
+          "rate": 1.0,
+          "certain": true,
+          "layer": "rival",
+          "conditions": [
+            {
+              "text": "自己剩余 6 场全赢",
+              "layer": "own"
+            },
+            {
+              "text": "MRC 最多输 2 场",
+              "layer": "rival"
+            }
+          ]
+        },
+        {
+          "text": "自己剩余 6 场全赢，且 MRC 至少输 3 场，且 Gr 击败 ACT",
+          "prob": 0.00172,
+          "rate": 0.9651162790697675,
+          "certain": false,
+          "layer": "rival",
+          "conditions": [
+            {
+              "text": "自己剩余 6 场全赢",
+              "layer": "own"
+            },
+            {
+              "text": "MRC 至少输 3 场",
+              "layer": "rival"
+            },
+            {
+              "text": "Gr 击败 ACT",
+              "layer": "rival"
+            }
+          ]
+        },
+        {
+          "text": "自己剩余 6 场赢 5 场，且 最终净胜局 ≥ +0，且 WBG 至少输 3 场，且 DOU5 至少输 3 场",
+          "prob": 0.001695,
+          "rate": 0.8702064896755162,
+          "certain": false,
+          "layer": "rival",
+          "conditions": [
+            {
+              "text": "自己剩余 6 场赢 5 场",
+              "layer": "own"
+            },
+            {
+              "text": "WBG 至少输 3 场",
+              "layer": "rival"
+            },
+            {
+              "text": "DOU5 至少输 3 场",
+              "layer": "rival"
+            },
+            {
+              "text": "最终净胜局 ≥ +0",
+              "layer": "net"
+            }
+          ]
+        },
+        {
+          "text": "自己剩余 6 场全赢，且 MRC 至少输 3 场，且 ACT 击败 Gr",
+          "prob": 0.001625,
+          "rate": 0.9938461538461538,
+          "certain": false,
+          "layer": "rival",
+          "conditions": [
+            {
+              "text": "自己剩余 6 场全赢",
+              "layer": "own"
+            },
+            {
+              "text": "MRC 至少输 3 场",
+              "layer": "rival"
+            },
+            {
+              "text": "ACT 击败 Gr",
+              "layer": "rival"
+            }
+          ]
+        }
+      ],
+      "doomed": [
+        {
+          "text": "自己剩余 6 场最多赢 3 场",
+          "prob": 0.80144
+        }
+      ],
+      "rank_dist": [
+        {
+          "rank": 1,
+          "prob": 0.00012
+        },
+        {
+          "rank": 2,
+          "prob": 0.001245
+        },
+        {
+          "rank": 3,
+          "prob": 0.004975
+        },
+        {
+          "rank": 4,
+          "prob": 0.01891
+        },
+        {
+          "rank": 5,
+          "prob": 0.03968
+        },
+        {
+          "rank": 6,
+          "prob": 0.077055
+        },
+        {
+          "rank": 7,
+          "prob": 0.140845
+        },
+        {
+          "rank": 8,
+          "prob": 0.25391
+        },
+        {
+          "rank": 9,
+          "prob": 0.267325
+        },
+        {
+          "rank": 10,
+          "prob": 0.195935
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BO5 实时对局追踪器</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+    padding: 20px;
+    min-height: 100vh;
+    color: #333;
+}
+.container { max-width: 900px; margin: 0 auto; }
+h1 { text-align: center; color: #f8f9fa; margin-bottom: 20px; font-size: 1.8em; }
+.card {
+    background: #f8f9fa;
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    margin-bottom: 16px;
+}
+.team-inputs { display: flex; gap: 20px; align-items: center; justify-content: center; margin-bottom: 16px; }
+.team-input { display: flex; align-items: center; gap: 8px; }
+.team-input label { color: #f8f9fa; font-weight: 600; }
+.team-input input {
+    padding: 8px 12px; border: 2px solid #555; border-radius: 8px;
+    font-size: 1em; width: 120px; text-align: center;
+}
+.vs { color: #aaa; font-size: 1.2em; font-weight: 700; }
+.score-bar {
+    display: flex; justify-content: center; align-items: center; gap: 30px;
+    padding: 16px; background: #333; border-radius: 12px; margin-bottom: 16px;
+}
+.score-item { text-align: center; }
+.score-item .name { font-size: 1.1em; color: #aaa; margin-bottom: 4px; }
+.score-item .big { font-size: 2.5em; font-weight: 800; color: #f8f9fa; }
+.score-item .small { font-size: 0.85em; color: #888; margin-top: 4px; }
+.score-vs { font-size: 1.5em; color: #666; }
+.match-status { text-align: center; padding: 8px; border-radius: 8px; font-weight: 600; font-size: 1.1em; margin-bottom: 12px; }
+.status-playing { background: #e3f2fd; color: #1565c0; }
+.status-over { background: #c8e6c9; color: #2e7d32; }
+table { width: 100%; border-collapse: separate; border-spacing: 4px; }
+th, td { text-align: center; padding: 8px 4px; border-radius: 6px; font-size: 0.9em; }
+th { background: #333; color: white; font-size: 0.95em; }
+td { background: #e8eaf6; }
+td.label { background: #333; color: white; font-weight: 700; }
+select {
+    padding: 6px 8px; border: 2px solid #999; border-radius: 6px;
+    font-size: 0.9em; cursor: pointer; background: white;
+}
+select:disabled { background: #eee; color: #aaa; cursor: not-allowed; }
+.result-win-a { background: #c8e6c9; color: #2e7d32; font-weight: 700; }
+.result-win-b { background: #ffcdd2; color: #c62828; font-weight: 700; }
+.result-draw { background: #fff9c4; color: #f57f17; font-weight: 700; }
+.result-pending { background: #eceff1; color: #999; }
+.result-current { background: #bbdefb; color: #1565c0; font-weight: 700; }
+.analysis-section { margin-bottom: 16px; }
+.analysis-title { font-size: 1.1em; font-weight: 700; color: #333; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 2px solid #ddd; }
+.req-box {
+    display: flex; gap: 12px; margin-bottom: 12px;
+}
+.req-card {
+    flex: 1; padding: 14px; border-radius: 12px; text-align: center;
+}
+.req-card.team-a { background: #e3f2fd; border: 2px solid #42a5f5; }
+.req-card.team-b { background: #fce4ec; border: 2px solid #ec407a; }
+.req-card.impossible { background: #ffebee; border: 2px solid #ef5350; opacity: 0.7; }
+.req-card .team-name { font-size: 1em; font-weight: 700; margin-bottom: 6px; }
+.req-card .req-text { font-size: 1.3em; font-weight: 800; }
+.req-card .role-text { font-size: 0.8em; color: #666; margin-top: 4px; }
+.req-card .detail { font-size: 0.8em; color: #555; margin-top: 6px; }
+.outcomes-table { width: 100%; font-size: 0.85em; }
+.outcomes-table th { background: #455a64; }
+.outcomes-table td { padding: 6px 4px; }
+.oc-win-a { background: #c8e6c9; }
+.oc-win-b { background: #ffcdd2; }
+.oc-draw { background: #fff9c4; }
+.oc-cant-win-a { color: #999; }
+.oc-cant-win-b { color: #999; }
+.btn {
+    padding: 8px 16px; border: none; border-radius: 8px; cursor: pointer;
+    font-size: 0.9em; font-weight: 600; margin: 4px;
+}
+.btn-reset { background: #ef5350; color: white; }
+.btn:hover { opacity: 0.85; }
+.hint { text-align: center; color: #888; font-size: 0.85em; margin-top: 8px; }
+/* Game cards */
+.game-card {
+    background: #fff; border-radius: 10px; padding: 14px; margin-bottom: 10px;
+    border: 1px solid #e0e0e0;
+}
+.game-card.current { border: 2px solid #42a5f5; }
+.game-header {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 10px;
+    font-weight: 700; color: #333; font-size: 1em;
+}
+.game-header select { font-size: 0.85em; padding: 4px 8px; }
+.half-row {
+    display: flex; align-items: center; gap: 8px; padding: 8px;
+    border-radius: 8px; margin-bottom: 6px; font-size: 0.9em;
+}
+.half-row.h1 { background: #e8eaf6; }
+.half-row.h2 { background: #fce4ec; }
+.half-row.current-half { border: 2px solid #42a5f5; }
+.half-label { font-weight: 700; color: #555; min-width: 55px; }
+.half-team { font-weight: 600; min-width: 50px; }
+.half-role { font-size: 0.8em; color: #888; min-width: 35px; }
+.half-score {
+    display: inline-block; min-width: 28px; text-align: center; font-weight: 800;
+    font-size: 1.1em; color: #333; background: #fff; border-radius: 4px; padding: 2px 6px;
+}
+.half-score.pending { color: #ccc; }
+.half-row select { margin-left: auto; }
+.game-result {
+    text-align: center; font-weight: 700; padding: 6px; border-radius: 6px; margin-top: 4px;
+}
+.gr-win-a { background: #c8e6c9; color: #2e7d32; }
+.gr-win-b { background: #ffcdd2; color: #c62828; }
+.gr-draw { background: #fff9c4; color: #f57f17; }
+.gr-pending { background: #eceff1; color: #999; }
+.req-line { margin: 6px 0; font-size: 1.05em; }
+.req-must { color: #c62828; font-weight: 700; }
+.req-direct { color: #2e7d32; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="container">
+    <h1>BO5 实时对局追踪器</h1>
+
+    <div class="team-inputs">
+        <div class="team-input">
+            <input type="text" id="teamA" value="A队" maxlength="10">
+        </div>
+        <span class="vs">VS</span>
+        <div class="team-input">
+            <input type="text" id="teamB" value="B队" maxlength="10">
+        </div>
+    </div>
+
+    <div class="score-bar">
+        <div class="score-item">
+            <div class="name" id="barNameA">A队</div>
+            <div class="big" id="barScoreA">0</div>
+            <div class="small" id="barPtsA">小分 0</div>
+        </div>
+        <div class="score-vs">:</div>
+        <div class="score-item">
+            <div class="name" id="barNameB">B队</div>
+            <div class="big" id="barScoreB">0</div>
+            <div class="small" id="barPtsB">小分 0</div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="match-status" id="matchStatus">比赛即将开始</div>
+        <div id="gamesContainer"></div>
+        <div class="hint">上半场为先求生队伍的求生者局，下半场为另一队的求生者局</div>
+        <div style="text-align:center; margin-top:12px;">
+            <button class="btn btn-reset" onclick="resetAll()">重置全部</button>
+        </div>
+    </div>
+
+    <div class="card" id="analysisCard">
+        <div class="analysis-section">
+            <div class="analysis-title">当前半场分析</div>
+            <div id="halfAnalysis"></div>
+        </div>
+        <div class="analysis-section">
+            <div class="analysis-title">所有可能结果</div>
+            <div id="outcomesAnalysis"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+const ESCAPE_POINTS = [0, 1, 2, 3, 5];
+const HUNTER_POINTS = [5, 3, 2, 1, 0];
+const ESCAPE_LABELS = ['0跑(4抓)', '1跑(3抓)', '2跑(2抓)', '3跑(1抓)', '4跑(0抓)'];
+
+let state = {
+    teamA: 'A队',
+    teamB: 'B队',
+    games: [
+        { sf: 'A', h1: null, h2: null },
+        { sf: 'B', h1: null, h2: null },
+        { sf: 'A', h1: null, h2: null },
+        { sf: 'B', h1: null, h2: null },
+        { sf: 'A', h1: null, h2: null },
+    ]
+};
+
+function getTeamName(t) {
+    return t === 'A' ? state.teamA : state.teamB;
+}
+
+function gameResult(game) {
+    if (game.h1 === null || game.h2 === null) return null;
+    const sf = game.sf;
+    const os = sf === 'A' ? 'B' : 'A';
+    // Half 1: sf is survivor
+    const sfH1 = ESCAPE_POINTS[game.h1];
+    const osH1 = HUNTER_POINTS[game.h1];
+    // Half 2: os is survivor
+    const osH2 = ESCAPE_POINTS[game.h2];
+    const sfH2 = HUNTER_POINTS[game.h2];
+    const sfTotal = sfH1 + sfH2;
+    const osTotal = osH1 + osH2;
+    let winner = null;
+    if (sfTotal > osTotal) winner = sf;
+    else if (sfTotal < osTotal) winner = os;
+    else winner = 'draw';
+    return { winner, sfTotal, osTotal, sf, os };
+}
+
+function matchStatus(games) {
+    let aWins = 0, bWins = 0, draws = 0;
+    let aPoints = 0, bPoints = 0;
+    let completed = 0;
+    let currentGame = -1, currentHalf = -1;
+    let matchOver = false, matchWinner = null;
+
+    for (let i = 0; i < 5; i++) {
+        const g = games[i];
+        const r = gameResult(g);
+        if (r === null) {
+            if (g.h1 !== null && g.h2 === null) { currentGame = i; currentHalf = 2; }
+            else if (g.h1 === null && g.h2 === null && completed === i) { currentGame = i; currentHalf = 1; }
+            break;
+        }
+        completed++;
+        if (r.winner === 'A') aWins++;
+        else if (r.winner === 'B') bWins++;
+        else draws++;
+        // Points
+        if (r.sf === 'A') { aPoints += r.sfTotal; bPoints += r.osTotal; }
+        else { bPoints += r.sfTotal; aPoints += r.osTotal; }
+
+        // Check early termination
+        if (aWins >= 3) { matchOver = true; matchWinner = 'A'; }
+        else if (bWins >= 3) { matchOver = true; matchWinner = 'B'; }
+        else if (completed === 4) {
+            if (aWins === 2 && draws === 2) { matchOver = true; matchWinner = 'A'; }
+            else if (bWins === 2 && draws === 2) { matchOver = true; matchWinner = 'B'; }
+        }
+    }
+    // If all 5 done and not over
+    if (!matchOver && completed === 5) {
+        if (aWins > bWins) { matchOver = true; matchWinner = 'A'; }
+        else if (bWins > aWins) { matchOver = true; matchWinner = 'B'; }
+        else {
+            // Tied wins, compare points
+            if (aPoints > bPoints) { matchOver = true; matchWinner = 'A'; }
+            else if (bPoints > aPoints) { matchOver = true; matchWinner = 'B'; }
+            else { matchOver = true; matchWinner = 'tie'; } // extra game needed
+        }
+    }
+    return { aWins, bWins, draws, aPoints, bPoints, completed, currentGame, currentHalf, matchOver, matchWinner };
+}
+
+function findNextHalf(games) {
+    for (let i = 0; i < 5; i++) {
+        if (games[i].h1 === null) return { gameIdx: i, half: 1 };
+        if (games[i].h2 === null) return { gameIdx: i, half: 2 };
+    }
+    return null;
+}
+
+function cloneGames(games) {
+    return games.map(g => ({ sf: g.sf, h1: g.h1, h2: g.h2 }));
+}
+
+function setHalf(games, gameIdx, half, val) {
+    const ng = cloneGames(games);
+    if (half === 1) ng[gameIdx].h1 = val;
+    else ng[gameIdx].h2 = val;
+    return ng;
+}
+
+function canStillWin(games, team, cache) {
+    const status = matchStatus(games);
+    if (status.matchOver) return status.matchWinner === team;
+
+    const opp = team === 'A' ? 'B' : 'A';
+    const oppWins = team === 'A' ? status.bWins : status.aWins;
+    if (oppWins >= 3) return false;
+
+    const next = findNextHalf(games);
+    if (!next) {
+        const myWins = team === 'A' ? status.aWins : status.bWins;
+        if (myWins > oppWins) return true;
+        if (myWins < oppWins) return false;
+        const myPts = team === 'A' ? status.aPoints : status.bPoints;
+        const oppPts = team === 'A' ? status.bPoints : status.aPoints;
+        return myPts >= oppPts; // >= because tie = extra game = might win
+    }
+
+    const key = JSON.stringify(games) + team;
+    if (cache.has(key)) return cache.get(key);
+
+    for (let esc = 0; esc <= 4; esc++) {
+        const ng = setHalf(games, next.gameIdx, next.half, esc);
+        if (canStillWin(ng, team, cache)) {
+            cache.set(key, true);
+            return true;
+        }
+    }
+    cache.set(key, false);
+    return false;
+}
+
+function easiestRequirement(games, team, cache) {
+    const next = findNextHalf(games);
+    if (!next) return null;
+
+    const game = games[next.gameIdx];
+    const sf = game.sf;
+    const isHalf1 = next.half === 1;
+    const survivorInHalf = isHalf1 ? sf : (sf === 'A' ? 'B' : 'A');
+    const isSurvivor = (survivorInHalf === team);
+
+    let order;
+    if (isSurvivor) order = [0, 1, 2, 3, 4];
+    else order = [4, 3, 2, 1, 0];
+
+    for (const esc of order) {
+        const ng = setHalf(games, next.gameIdx, next.half, esc);
+        if (canStillWin(ng, team, cache)) {
+            return { escapes: esc, kills: 4 - esc, isSurvivor };
+        }
+    }
+    return null;
+}
+
+function easiestDirectWin(games, team) {
+    const next = findNextHalf(games);
+    if (!next) return null;
+
+    const game = games[next.gameIdx];
+    const sf = game.sf;
+    const isHalf1 = next.half === 1;
+    const survivorInHalf = isHalf1 ? sf : (sf === 'A' ? 'B' : 'A');
+    const isSurvivor = (survivorInHalf === team);
+
+    let order;
+    if (isSurvivor) order = [0, 1, 2, 3, 4];
+    else order = [4, 3, 2, 1, 0];
+
+    for (const esc of order) {
+        const ng = setHalf(games, next.gameIdx, next.half, esc);
+        const st = matchStatus(ng);
+        if (st.matchOver && st.matchWinner === team) {
+            return { escapes: esc, kills: 4 - esc, isSurvivor };
+        }
+    }
+    return null;
+}
+
+function buildGamesTable() {
+    const container = document.getElementById('gamesContainer');
+    container.innerHTML = '';
+    const next = findNextHalf(state.games);
+
+    for (let i = 0; i < 5; i++) {
+        const g = state.games[i];
+        const sf = g.sf;
+        const os = sf === 'A' ? 'B' : 'A';
+        const isCurrent = next && next.gameIdx === i;
+
+        const card = document.createElement('div');
+        card.className = 'game-card' + (isCurrent ? ' current' : '');
+
+        // Header
+        const header = document.createElement('div');
+        header.className = 'game-header';
+        header.innerHTML = `第${i+1}局 · 先求生：`;
+        const sfSel = document.createElement('select');
+        sfSel.innerHTML = `<option value="A" ${g.sf==='A'?'selected':''}>${state.teamA}</option><option value="B" ${g.sf==='B'?'selected':''}>${state.teamB}</option>`;
+        sfSel.onchange = () => { state.games[i].sf = sfSel.value; render(); };
+        header.appendChild(sfSel);
+        card.appendChild(header);
+
+        // Half 1: sf is survivor, os is hunter
+        card.appendChild(makeHalfRow(i, 1, g.h1, sf, os, isCurrent && next.half === 1));
+        // Half 2: os is survivor, sf is hunter
+        card.appendChild(makeHalfRow(i, 2, g.h2, os, sf, isCurrent && next.half === 2));
+
+        // Result
+        const r = gameResult(g);
+        const rDiv = document.createElement('div');
+        if (r) {
+            if (r.winner === 'draw') { rDiv.className = 'game-result gr-draw'; rDiv.textContent = '平局'; }
+            else if (r.winner === 'A') { rDiv.className = 'game-result gr-win-a'; rDiv.textContent = `${state.teamA} 胜`; }
+            else { rDiv.className = 'game-result gr-win-b'; rDiv.textContent = `${state.teamB} 胜`; }
+        } else {
+            rDiv.className = 'game-result gr-pending';
+            rDiv.textContent = '未开始';
+        }
+        card.appendChild(rDiv);
+
+        container.appendChild(card);
+    }
+}
+
+function makeHalfRow(gameIdx, half, val, survivorTeam, hunterTeam, isCurrent) {
+    const row = document.createElement('div');
+    row.className = `half-row ${half === 1 ? 'h1' : 'h2'}${isCurrent ? ' current-half' : ''}`;
+
+    const survName = getTeamName(survivorTeam);
+    const huntName = getTeamName(hunterTeam);
+
+    let html = `<span class="half-label">${half === 1 ? '上半局' : '下半局'}</span>`;
+    html += `<span class="half-team">${huntName}</span><span class="half-role">屠夫</span>`;
+    if (val !== null) {
+        html += `<span class="half-score">${HUNTER_POINTS[val]}</span>`;
+    } else {
+        html += `<span class="half-score pending">-</span>`;
+    }
+    html += `<span class="half-team">${survName}</span><span class="half-role">人类</span>`;
+    if (val !== null) {
+        html += `<span class="half-score">${ESCAPE_POINTS[val]}</span>`;
+    } else {
+        html += `<span class="half-score pending">-</span>`;
+    }
+
+    row.innerHTML = html;
+
+    const sel = document.createElement('select');
+    let optHtml = '<option value="-1">未开始</option>';
+    for (let e = 0; e <= 4; e++) {
+        optHtml += `<option value="${e}" ${val===e?'selected':''}>${ESCAPE_LABELS[e]}</option>`;
+    }
+    sel.innerHTML = optHtml;
+    sel.value = val === null ? '-1' : val;
+    sel.onchange = () => {
+        const v = sel.value === '-1' ? null : parseInt(sel.value);
+        if (half === 1) state.games[gameIdx].h1 = v;
+        else state.games[gameIdx].h2 = v;
+        render();
+    };
+    row.appendChild(sel);
+
+    return row;
+}
+
+function render() {
+    state.teamA = document.getElementById('teamA').value || 'A队';
+    state.teamB = document.getElementById('teamB').value || 'B队';
+
+    const status = matchStatus(state.games);
+    const cache = new Map();
+
+    // Score bar
+    document.getElementById('barNameA').textContent = state.teamA;
+    document.getElementById('barNameB').textContent = state.teamB;
+    document.getElementById('barScoreA').textContent = status.aWins;
+    document.getElementById('barScoreB').textContent = status.bWins;
+    document.getElementById('barPtsA').textContent = `小分 ${status.aPoints}`;
+    document.getElementById('barPtsB').textContent = `小分 ${status.bPoints}`;
+
+    // Match status
+    const msEl = document.getElementById('matchStatus');
+    if (status.matchOver) {
+        msEl.className = 'match-status status-over';
+        if (status.matchWinner === 'tie') msEl.textContent = '比赛结束 · 大分与小分均相同，需要加赛！';
+        else msEl.textContent = `比赛结束 · ${getTeamName(status.matchWinner)} 获胜！`;
+    } else if (status.completed === 0 && status.currentGame === 0) {
+        msEl.className = 'match-status status-playing';
+        msEl.textContent = '比赛即将开始';
+    } else {
+        msEl.className = 'match-status status-playing';
+        const g = status.currentGame >= 0 ? `第${status.currentGame+1}局` : '';
+        const h = status.currentHalf === 1 ? '上半场' : status.currentHalf === 2 ? '下半场' : '';
+        msEl.textContent = `进行中 · ${g} ${h}`;
+    }
+
+    buildGamesTable();
+
+    // Analysis
+    const analysisEl = document.getElementById('halfAnalysis');
+    const outcomesEl = document.getElementById('outcomesAnalysis');
+
+    if (status.matchOver) {
+        analysisEl.innerHTML = '<div style="text-align:center;color:#999;padding:20px;">比赛已结束</div>';
+        outcomesEl.innerHTML = '';
+        return;
+    }
+
+    const next = findNextHalf(state.games);
+    if (!next) {
+        analysisEl.innerHTML = '<div style="text-align:center;color:#999;padding:20px;">等待加赛</div>';
+        outcomesEl.innerHTML = '';
+        return;
+    }
+
+    const game = state.games[next.gameIdx];
+    const sf = game.sf;
+    const isHalf1 = next.half === 1;
+    const survivorTeam = isHalf1 ? sf : (sf === 'A' ? 'B' : 'A');
+    const hunterTeam = survivorTeam === 'A' ? 'B' : 'A';
+
+    // Current half info
+    let halfInfo = `<div style="margin-bottom:12px; text-align:center; color:#555;">
+        <b>第${next.gameIdx+1}局 ${isHalf1?'上半场':'下半场'}</b>：
+        <span style="color:#1565c0;">${getTeamName(survivorTeam)}</span> 求生 vs
+        <span style="color:#c62828;">${getTeamName(hunterTeam)}</span> 监管
+    </div>`;
+
+    // Current game score (if half 2)
+    if (!isHalf1) {
+        const h1Result = game.h1;
+        const sfH1 = ESCAPE_POINTS[h1Result];
+        const osH1 = HUNTER_POINTS[h1Result];
+        // Half 1: sf is survivor → sf gets escape pts, os gets hunter pts
+        // Half 2: os is survivor → we're about to play this
+        const sfTotal = sfH1; // + sfH2 (unknown)
+        const osTotal = osH1; // + osH2 (unknown)
+        halfInfo += `<div style="text-align:center; margin-bottom:12px; font-size:0.9em; color:#666;">
+            上半场：${getTeamName(sf)} ${sfH1} : ${osH1} ${getTeamName(sf==='A'?'B':'A')}（${ESCAPE_LABELS[h1Result]}）
+        </div>`;
+    }
+
+    // Requirements
+    const reqA = easiestRequirement(state.games, 'A', cache);
+    const reqB = easiestRequirement(state.games, 'B', cache);
+    const dwA = easiestDirectWin(state.games, 'A');
+    const dwB = easiestDirectWin(state.games, 'B');
+
+    let reqHtml = '<div class="req-box">';
+    reqHtml += makeReqCard('A', reqA, dwA, survivorTeam);
+    reqHtml += makeReqCard('B', reqB, dwB, survivorTeam);
+    reqHtml += '</div>';
+
+    analysisEl.innerHTML = halfInfo + reqHtml;
+
+    // Outcomes table
+    outcomesEl.innerHTML = makeOutcomesTable(next, cache);
+}
+
+function formatReqText(req) {
+    if (req.isSurvivor) {
+        if (req.escapes === 0) return '无要求（0跑也可）';
+        if (req.escapes === 4) return '4跑';
+        return `${req.escapes}跑`;
+    } else {
+        if (req.kills === 0) return '无要求（0抓也可）';
+        if (req.kills === 4) return '4抓';
+        return `${req.kills}抓`;
+    }
+}
+
+function makeReqCard(team, req, directWin, survivorTeam) {
+    const name = getTeamName(team);
+    const cls = team === 'A' ? 'team-a' : 'team-b';
+    if (!req) {
+        return `<div class="req-card ${cls} impossible">
+            <div class="team-name">${name}</div>
+            <div class="req-text">无法获胜</div>
+            <div class="detail">已无获胜可能</div>
+        </div>`;
+    }
+    const role = req.isSurvivor ? '求生者' : '监管者';
+    let lines = '';
+    if (directWin) {
+        lines += `<div class="req-line"><span class="req-direct">直接获胜：${formatReqText(directWin)}</span></div>`;
+    } else {
+        lines += `<div class="req-line"><span class="req-direct" style="color:#999;">直接获胜：本局无法</span></div>`;
+    }
+    lines += `<div class="req-line"><span class="req-must">必须达成：${formatReqText(req)}</span></div>`;
+    return `<div class="req-card ${cls}">
+        <div class="team-name">${name}</div>
+        <div class="role-text">当前角色：${role}</div>
+        ${lines}
+    </div>`;
+}
+
+function makeOutcomesTable(next, cache) {
+    const game = state.games[next.gameIdx];
+    const sf = game.sf;
+    const isHalf1 = next.half === 1;
+    const survivorTeam = isHalf1 ? sf : (sf === 'A' ? 'B' : 'A');
+    const hunterTeam = survivorTeam === 'A' ? 'B' : 'A';
+
+    let html = '<table class="outcomes-table"><thead><tr>';
+    html += '<th>本场结果</th><th>求生得分</th><th>监管得分</th>';
+    if (!isHalf1) html += '<th>本局总分</th><th>本局结果</th>';
+    html += `<th>${state.teamA.substring(0,4)}</th><th>${state.teamB.substring(0,4)}</th>`;
+    html += '</tr></thead><tbody>';
+
+    for (let esc = 0; esc <= 4; esc++) {
+        const survPts = ESCAPE_POINTS[esc];
+        const huntPts = HUNTER_POINTS[esc];
+
+        // Set this half and check
+        const ng = setHalf(state.games, next.gameIdx, next.half, esc);
+        const st = matchStatus(ng);
+        const nextAfter = findNextHalf(ng);
+
+        let gameTotal = '', gameResultStr = '';
+        if (!isHalf1) {
+            // Game is complete
+            const r = gameResult(ng[next.gameIdx]);
+            const sfTotal = sf === 'A' ? r.sfTotal : r.osTotal;
+            const osTotal = sf === 'A' ? r.osTotal : r.sfTotal;
+            gameTotal = `${sfTotal}:${osTotal}`;
+            if (r.winner === 'draw') gameResultStr = '平局';
+            else gameResultStr = getTeamName(r.winner).substring(0,3) + '胜';
+        }
+
+        // Can each team still win?
+        const canA = canStillWin(ng, 'A', cache);
+        const canB = canStillWin(ng, 'B', cache);
+
+        let rowClass = '';
+        if (!isHalf1) {
+            const r = gameResult(ng[next.gameIdx]);
+            if (r.winner === 'A') rowClass = 'oc-win-a';
+            else if (r.winner === 'B') rowClass = 'oc-win-b';
+            else rowClass = 'oc-draw';
+        }
+
+        html += `<tr class="${rowClass}">`;
+        html += `<td>${ESCAPE_LABELS[esc]}</td>`;
+        html += `<td>${survPts}</td><td>${huntPts}</td>`;
+        if (!isHalf1) {
+            html += `<td>${gameTotal}</td><td><b>${gameResultStr}</b></td>`;
+        }
+        html += `<td class="${canA?'':'oc-cant-win-a'}">${canA?'✓':'✗'}</td>`;
+        html += `<td class="${canB?'':'oc-cant-win-b'}">${canB?'✓':'✗'}</td>`;
+        html += '</tr>';
+    }
+    html += '</tbody></table>';
+    html += '<div class="hint">✓ = 该队仍有机会获胜，✗ = 该队无法获胜</div>';
+    return html;
+}
+
+function resetAll() {
+    for (let i = 0; i < 5; i++) {
+        state.games[i].h1 = null;
+        state.games[i].h2 = null;
+        state.games[i].sf = i % 2 === 0 ? 'A' : 'B';
+    }
+    render();
+}
+
+document.getElementById('teamA').addEventListener('input', render);
+document.getElementById('teamB').addEventListener('input', render);
+
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IVL 对战记录表</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+    padding: 30px;
+    min-height: 100vh;
+}
+.container { max-width: 1100px; margin: 0 auto; }
+h1 {
+    text-align: center;
+    color: #f8f9fa;
+    margin-bottom: 30px;
+    font-size: 2em;
+}
+.info {
+    text-align: center;
+    color: #aaa;
+    margin-bottom: 20px;
+    font-size: 0.9em;
+}
+.table-wrap {
+    background: #f8f9fa;
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+    overflow-x: auto;
+}
+table {
+    border-collapse: separate;
+    border-spacing: 4px;
+    width: 100%;
+    table-layout: fixed;
+}
+th, td {
+    text-align: center;
+    padding: 12px 4px;
+    border-radius: 6px;
+    font-size: 0.95em;
+    font-weight: 600;
+}
+th {
+    background: #333;
+    color: white;
+    font-size: 1em;
+}
+th:first-child {
+    background: #1a1a2e;
+}
+td:first-child {
+    background: #333;
+    color: white;
+    font-weight: 700;
+    font-size: 1em;
+}
+td.diagonal {
+    background: #333;
+    color: #666;
+}
+.cell-2-0 { background: #4CAF50; color: white; }
+.cell-0-2 { background: #F44336; color: white; }
+.cell-1-1 { background: #FF9800; color: white; }
+.cell-1-0 { background: #81C784; color: #333; }
+.cell-0-1 { background: #EF9A9A; color: #333; }
+.cell-pending { background: #e0e0e0; color: #999; }
+.legend {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+}
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #ccc;
+    font-size: 0.9em;
+}
+.legend-color {
+    width: 24px;
+    height: 24px;
+    border-radius: 4px;
+}
+</style>
+</head>
+<body>
+<div class="container">
+    <h1>IVL 2025 夏季赛 对战记录表</h1>
+    <div class="info">行队伍 vs 列队伍 · 共 92 场比赛</div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>队伍</th>
+                    <th>GR</th>
+                    <th>GG</th>
+                    <th>WBG</th>
+                    <th>FPX.ZQ</th>
+                    <th>WOLVES</th>
+                    <th>MRC</th>
+                    <th>TE</th>
+                    <th>ACT</th>
+                    <th>DOU5</th>
+                    <th>GW</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>GR</td>
+                    <td class="diagonal">—</td>
+                    <td class="cell-0-2">0:2</td>
+                    <td class="cell-1-1">1:1</td>
+                    <td class="cell-2-0">2:0</td>
+                    <td class="cell-1-1">1:1</td>
+                    <td class="cell-1-1">1:1</td>
+                    <td class="cell-2-0">2:0</td>
+                    <td class="cell-2-0">2:0</td>
+                    <td class="cell-1-1">1:1</td>
+                    <td class="cell-2-0">2:0</td>
+                </tr>
+                <tr>
+                    <td>GG</td>
+                    <td class="cell-2-0">2:0</td>
+                    <td class="diagonal">—</td>
+                    <td class="cell-1-1">1:1</td>
+                    <td class="cell-0-2">0:2</td>
+                    <td class="cell-1-1">1:1</td>
+                    <td class="cell-1-1">1:1</td>
+                    <td class="cell-2-0">2:0</td>
+                    <td class="cell-1-1">1:1</td>
+                    <td class="cell-0-2">0:2</td>
+                    <td class="cell-1-1">1:1</td>
+                </tr>
+                <tr>
+                    <td>WBG</td>
+                    <td class="cell-1-1">1:1</td>
+                    <td class="cell-1-1">1:1</td>
+                    <td class="diagonal">—</td>
+                    <td class="cell-1-1">1:1</td>
+                    <td class="cell-0-2">0:2</td>
+                    <td class="cell-2-0">2:0</td>
+                    <td class="cell-1-1">1:1</td>
+                    <td class="cell-1-1">1:1</td>
+                    <td class="cell-2-0">2:0</td>
+                    <td class="cell-2-0">2:0</td>
+                </tr>
+                <tr>
+                    <td>FPX.ZQ</td>
+                    <td class="cell-0-2">0:2</td>
+                    <td class="cell-2-0">2:0</td>
+                    <td class="cell-1-1">1:1</td>
+                    <td class="diagonal">—</td>
+                    <td class="cell-2-0">2:0</td>
+                    <td class="cell-1-1">1:1</td>
+                    <td class="cell-0-2">0:2</td>
+                    <td class="cell-2-0">2:0</td>
+                    <td class="cell-2-0">2:0</td>
+                    <td class="cell-1-1">1:1</td>
+                </tr>
+                <tr>
+                    <td>WOLVES</td>
+                    <td class="cell-1-1">1:1</td>
+                    <td class="cell-1-1">1:1</td>
+                    <td class="cell-2-0">2:0</td>
+                    <td class="cell-0-2">0:2</td>
+                    <td class="diagonal">—</td>
+                    <td class="cell-0-2">0:2</td>
+                    <td class="cell-2-0">2:0</td>
+                    <td class="cell-1-1">1:1</td>
+                    <td class="cell-1-1">1:1</td>
+                    <td class="cell-0-2">0:2</td>
+                </tr>
+                <tr>
+                    <td>MRC</td>
+                    <td class="cell-1-1">1:1</td>
+                    <td class="cell-1-1">1:1</td>
+                    <td class="cell-0-2">0:2</td>
+                    <td class="cell-1-1">1:1</td>
+                    <td class="cell-2-0">2:0</td>
+                    <td class="diagonal">—</td>
+                    <td class="cell-2-0">2:0</td>
+                    <td class="cell-0-2">0:2</td>
+                    <td class="cell-1-1">1:1</td>
+                    <td class="cell-1-1">1:1</td>
+                </tr>
+                <tr>
+                    <td>TE</td>
+                    <td class="cell-0-2">0:2</td>
+                    <td class="cell-0-2">0:2</td>
+                    <td class="cell-1-1">1:1</td>
+                    <td class="cell-2-0">2:0</td>
+                    <td class="cell-0-2">0:2</td>
+                    <td class="cell-0-2">0:2</td>
+                    <td class="diagonal">—</td>
+                    <td class="cell-0-2">0:2</td>
+                    <td class="cell-1-1">1:1</td>
+                    <td class="cell-1-1">1:1</td>
+                </tr>
+                <tr>
+                    <td>ACT</td>
+                    <td class="cell-0-2">0:2</td>
+                    <td class="cell-1-1">1:1</td>
+                    <td class="cell-1-1">1:1</td>
+                    <td class="cell-0-2">0:2</td>
+                    <td class="cell-1-1">1:1</td>
+                    <td class="cell-2-0">2:0</td>
+                    <td class="cell-2-0">2:0</td>
+                    <td class="diagonal">—</td>
+                    <td class="cell-2-0">2:0</td>
+                    <td class="cell-1-1">1:1</td>
+                </tr>
+                <tr>
+                    <td>DOU5</td>
+                    <td class="cell-1-1">1:1</td>
+                    <td class="cell-2-0">2:0</td>
+                    <td class="cell-0-2">0:2</td>
+                    <td class="cell-0-2">0:2</td>
+                    <td class="cell-1-1">1:1</td>
+                    <td class="cell-1-1">1:1</td>
+                    <td class="cell-1-1">1:1</td>
+                    <td class="cell-0-2">0:2</td>
+                    <td class="diagonal">—</td>
+                    <td class="cell-1-1">1:1</td>
+                </tr>
+                <tr>
+                    <td>GW</td>
+                    <td class="cell-0-2">0:2</td>
+                    <td class="cell-1-1">1:1</td>
+                    <td class="cell-0-2">0:2</td>
+                    <td class="cell-1-1">1:1</td>
+                    <td class="cell-2-0">2:0</td>
+                    <td class="cell-1-1">1:1</td>
+                    <td class="cell-1-1">1:1</td>
+                    <td class="cell-1-1">1:1</td>
+                    <td class="cell-1-1">1:1</td>
+                    <td class="diagonal">—</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="legend">
+        <div class="legend-item"><div class="legend-color cell-2-0"></div>2:0 双杀</div>
+        <div class="legend-item"><div class="legend-color cell-1-1"></div>1:1 平分</div>
+        <div class="legend-item"><div class="legend-color cell-0-2"></div>0:2 被双杀</div>
+        <div class="legend-item"><div class="legend-color cell-1-0"></div>1:0 领先</div>
+        <div class="legend-item"><div class="legend-color cell-0-1"></div>0:1 落后</div>
+        <div class="legend-item"><div class="legend-color cell-pending"></div>未打</div>
+    </div>
+</div>
+</body>
+</html>

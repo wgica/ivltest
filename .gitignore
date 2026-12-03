@@ -1,0 +1,28 @@
+# C++ 构建产物（exe / obj 不入库）
+cpp/build/
+cpp/build-cmake/
+
+# 运行时自动记住的设置（上次的选择）
+ivlsim.conf
+ivlsim.ini
+
+# 生成的报告与面板（示例报告 python/ivl_prediction_report.html 入库作为样例）
+cpp/out/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# 自动更新任务的运行日志（tools/update_ivl.bat 生成）
+logs/
+
+# Node / 本地工具目录 / IDE 缓存
+node_modules/
+.dsh-ops/
+.dsh-meow/
+cpp/src/.idea/
+
+# 自动抓取脚本生成的本地备份文件
+data/*.bak
+data/*.bak.json
