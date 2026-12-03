@@ -626,12 +626,28 @@ function computeRemaining(matches, { singleRound = false } = {}) {
   return { all: scheduled.concat(secondLeg), scheduled, secondLeg, playedCount: played.size };
 }
 
-function writeWithBackup(path, content, { backup = true } = {}) {
+function normalizeDefault(s) {
+  return String(s).replace(/\r\n/g, '\n').trim();
+}
+
+function normalizeMatches(s) {
+  return String(s)
+    .replace(/\r\n/g, '\n')
+    .split('\n')
+    .map((l) => l.trim())
+    .filter((l) => l && !l.startsWith('#'))
+    .join('\n');
+}
+
+function writeWithBackup(path, content, { backup = true, normalize = normalizeDefault } = {}) {
   let backedUp = false;
   try {
     if (backup && existsSync(path)) {
       const prev = readFileSync(path, 'utf8');
-      if (prev !== content) { writeFileSync(path + '.bak', prev, 'utf8'); backedUp = true; }
+      if (normalize(prev) !== normalize(content)) {
+        writeFileSync(path + '.bak', prev, 'utf8');
+        backedUp = true;
+      }
     }
   } catch { /* 备份失败不影响主流程 */ }
   writeFileSync(path, content, 'utf8');
@@ -669,7 +685,7 @@ function updateProjectData(data, args, outDir) {
   head.push('');
   const body = remaining.all.map((x) => x.a.toLowerCase() + ' ' + x.b.toLowerCase());
   const fixText = head.concat(body).join('\n') + '\n';
-  const fixBak = writeWithBackup(fixPath, fixText, { backup });
+  const fixBak = writeWithBackup(fixPath, fixText, { backup, normalize: normalizeMatches });
 
   // 3) 与官方积分榜交叉校验
   const checks = [];

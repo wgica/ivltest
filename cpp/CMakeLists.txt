@@ -22,6 +22,11 @@ add_executable(ivlsim src/main.cpp)
 add_executable(ivltable src/ivltable.cpp)
 add_executable(ivlscore src/ivlscore.cpp)
 
+# 热点循环对向量化敏感；默认按本机 CPU 允许的最高指令集编译（AMD Zen 4 支持 AVX-512）
+# 若需分发到老机器，用 -DIVLSIM_NATIVE=OFF 关掉即可退化为可移植构建。
+option(IVLSIM_NATIVE "Build with -march=native (AVX-512 on Zen4)" ON)
+find_package(Threads REQUIRED)
+
 foreach(tgt ivlsim ivltable ivlscore)
     if(MSVC)
         target_compile_options(${tgt} PRIVATE /utf-8 /W4 /EHsc)
@@ -30,9 +35,6 @@ foreach(tgt ivlsim ivltable ivlscore)
         target_compile_options(${tgt} PRIVATE -O2 -Wall -Wextra -fno-math-errno)
     endif()
 
-    # 热点循环对向量化敏感；默认按本机 CPU 允许的最高指令集编译（AMD Zen 4 支持 AVX-512）
-    # 若需分发到老机器，用 -DIVLSIM_NATIVE=OFF 关掉即可退化为可移植构建。
-    option(IVLSIM_NATIVE "Build with -march=native (AVX-512 on Zen4)" ON)
     if(IVLSIM_NATIVE)
         if(MSVC)
             target_compile_options(${tgt} PRIVATE /arch:AVX2)
@@ -45,7 +47,6 @@ foreach(tgt ivlsim ivltable ivlscore)
         endif()
     endif()
 
-    find_package(Threads REQUIRED)
     target_link_libraries(${tgt} PRIVATE Threads::Threads)
 endforeach()
 

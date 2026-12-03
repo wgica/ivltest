@@ -36,7 +36,7 @@ if not defined VCVARS (
     echo [ERROR] vcvars64.bat not found. Install the "Desktop development with C++" workload.
     exit /b 1
 )
-echo [1/5] vcvars: %VCVARS%
+echo [1/6] vcvars: %VCVARS%
 rem ---------- 2. compile ----------
 where cl.exe >nul 2>nul
 if errorlevel 1 (
@@ -44,15 +44,15 @@ if errorlevel 1 (
     if errorlevel 1 ( echo [ERROR] failed to run vcvars64.bat & exit /b 1 )
 )
 if not exist "%OUT%" mkdir "%OUT%"
-echo [2/5] cl.exe /O2 /utf-8 /arch:AVX2  (ivlsim)
+echo [2/6] cl.exe /O2 /utf-8 /arch:AVX2  (ivlsim)
 cl.exe /nologo /std:c++17 /EHsc /O2 /utf-8 /W4 /arch:AVX2 /Fe:"%OUT%\ivlsim.exe" /Fo:"%OUT%\\" src\main.cpp
 if errorlevel 1 ( echo [ERROR] compile ivlsim failed & exit /b 1 )
 
-echo [3/5] cl.exe /O2 /utf-8  (ivltable)
+echo [3/6] cl.exe /O2 /utf-8  (ivltable)
 cl.exe /nologo /std:c++17 /EHsc /O2 /utf-8 /W4 /arch:AVX2 /Fe:"%OUT%\ivltable.exe" /Fo:"%OUT%\ivltable.obj" src\ivltable.cpp
 if errorlevel 1 ( echo [ERROR] compile ivltable failed & exit /b 1 )
 
-echo [4/5] cl.exe /O2 /utf-8  (ivlscore)
+echo [4/6] cl.exe /O2 /utf-8  (ivlscore)
 cl.exe /nologo /std:c++17 /EHsc /O2 /utf-8 /W4 /arch:AVX2 /Fe:"%OUT%\ivlscore.exe" /Fo:"%OUT%\ivlscore.obj" src\ivlscore.cpp
 if errorlevel 1 ( echo [ERROR] compile ivlscore failed & exit /b 1 )
 

@@ -452,8 +452,11 @@ function renderTable(rows) {
 function writeWithBackup(path, content, backup) {
   let bak = null;
   if (backup && fs.existsSync(path)) {
-    bak = path + '.bak';
-    fs.copyFileSync(path, bak);
+    const prev = fs.readFileSync(path, 'utf8');
+    if (prev.replace(/\r\n/g, '\n').trim() !== content.replace(/\r\n/g, '\n').trim()) {
+      bak = path + '.bak';
+      fs.copyFileSync(path, bak);
+    }
   }
   fs.writeFileSync(path, content, 'utf8');
   return bak;

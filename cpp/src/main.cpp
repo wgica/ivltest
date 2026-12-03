@@ -27,7 +27,6 @@
 #include <sstream>
 #include <string>
 #include <thread>
-#include <unordered_set>
 #include <vector>
 
 #ifdef _WIN32
@@ -37,9 +36,6 @@
 #  include <windows.h>
 #  include <conio.h>
 #  include <tlhelp32.h>
-#  ifdef _MSC_VER
-#    pragma comment(lib, "user32.lib")
-#  endif
 #else
 #  include <unistd.h>
 #endif
@@ -338,7 +334,14 @@ bool stdinIsConsole() {
 bool consoleWindowVisible() {
 #ifdef _WIN32
     const HWND hwnd = GetConsoleWindow();
-    return hwnd != nullptr && IsWindowVisible(hwnd) != 0;
+    if (hwnd == nullptr) return false;
+    HMODULE hUser32 = GetModuleHandleA("user32.dll");
+    if (!hUser32) hUser32 = LoadLibraryA("user32.dll");
+    if (!hUser32) return false;
+    using IsWindowVisibleFn = BOOL (WINAPI*)(HWND);
+    auto fn = reinterpret_cast<IsWindowVisibleFn>(
+        reinterpret_cast<void*>(GetProcAddress(hUser32, "IsWindowVisible")));
+    return fn != nullptr && fn(hwnd) != 0;
 #else
     return stdinIsConsole();
 #endif
@@ -662,31 +665,73 @@ void flattenCumulative(const ResultTable& res, const MatchList& matches, CumTabl
     }
 }
 
+// 压缩掉 60 个零概率槽（保持原下标顺序），消除热点扫描、整数除模与浮点尾差越界
+struct CompactMatch {
+    int i = 0;
+    int j = 0;
+    int n = 0;
+    double cdf[16]{};
+    std::int8_t winner[16]{};
+    std::int8_t nw[16]{};
+    std::int8_t dc[16]{};
+};
+
+std::vector<CompactMatch> buildCompactMatches(const CumTable cum, const MatchList& matches) {
+    std::vector<CompactMatch> out;
+    out.reserve(matches.size());
+    for (const auto& m : matches) {
+        CompactMatch cm;
+        cm.i = m.first;
+        cm.j = m.second;
+        const double* c = cum[cm.i][cm.j];
+        for (int idx = 0; idx < kDetailCount; ++idx) {
+            const bool nonzero = (idx == 0) ? (c[0] > 0.0) : (c[idx] > c[idx - 1]);
+            if (!nonzero) continue;
+            if (cm.n >= 16) break;
+            cm.cdf[cm.n]    = c[idx];
+            cm.winner[cm.n] = static_cast<std::int8_t>(idx / (kRounds * kDetails));
+            cm.nw[cm.n]     = static_cast<std::int8_t>(((idx % (kRounds * kDetails)) / kDetails) - 2);
+            cm.dc[cm.n]     = static_cast<std::int8_t>((idx % kDetails) - 3);
+            ++cm.n;
+        }
+        if (cm.n == 0) {
+            cm.n = 1;
+            cm.cdf[0] = 2.0;
+        } else {
+            // 末项设为 2.0 哨兵：消除浮点累加误差导致 r >= acc 时越界，同时省去循环边界检查
+            cm.cdf[cm.n - 1] = 2.0;
+        }
+        out.push_back(cm);
+    }
+    return out;
+}
+
 // ---------------------------------------------------------------------------
-// 热点：一次模拟
+// 热点：一次模拟（紧凑查表 + int64 排序键 + 直接原地累加）
 // ---------------------------------------------------------------------------
-inline void oneTest(const CumTable cum,
-                    const MatchList& matches,
-                    const ScoreArray nowScore,
-                    Rng& rng,
-                    int* rankOut,
-                    int (*scoreOut)[4])
+inline void oneTestCompact(const CompactMatch* matches,
+                           int nMatches,
+                           const ScoreArray nowScore,
+                           Rng& rng,
+                           RankMatrix rankTable,
+                           std::int64_t& winnerSum2,
+                           std::int64_t& aSum2,
+                           std::int64_t& bSum2)
 {
     int score[kTeams][4];
-    for (int t = 0; t < kTeams; ++t)
-        for (int c = 0; c < 4; ++c) score[t][c] = nowScore[t][c];
+    std::memcpy(score, nowScore, sizeof(score));
 
-    for (const auto& m : matches) {
-        const int i = m.first, j = m.second;
-        const double* c = cum[i][j];
-
+    for (int m = 0; m < nMatches; ++m) {
+        const CompactMatch& cm = matches[m];
         const double r = rng.uniform();
-        int idx = 0;
-        while (idx < kDetailCount - 1 && r >= c[idx]) ++idx;
+        int k = 0;
+        while (r >= cm.cdf[k]) ++k;
 
-        const int winner = idx / (kRounds * kDetails);
-        const int nw     = ((idx % (kRounds * kDetails)) / kDetails) - 2;
-        const int dc     = (idx % kDetails) - 3;
+        const int i = cm.i;
+        const int j = cm.j;
+        const int winner = cm.winner[k];
+        const int nw     = cm.nw[k];
+        const int dc     = cm.dc[k];
 
         if (winner == 1) {
             score[i][0] += 1;
@@ -701,27 +746,28 @@ inline void oneTest(const CumTable cum,
         score[j][3] -= dc;
     }
 
-    // 排序键：-胜场*10000 -净胜局*100 -平局记录（与 Python 的整数表达式等价）
-    double key[kTeams];
+    // 排序键：放大权值用 int64 计算，消除 float 强转且杜绝净平局差 >= 100 时的串位
+    std::int64_t key[kTeams];
     for (int t = 0; t < kTeams; ++t) {
-        key[t] = -static_cast<double>(score[t][0]) * 10000.0
-                 - static_cast<double>(score[t][2]) * 100.0
-                 - static_cast<double>(score[t][3]);
+        key[t] = -static_cast<std::int64_t>(score[t][0]) * 1000000LL
+                 - static_cast<std::int64_t>(score[t][2]) * 1000LL
+                 - static_cast<std::int64_t>(score[t][3]);
     }
 
     int idx[kTeams];
     for (int t = 0; t < kTeams; ++t) idx[t] = t;
     for (int a = 1; a < kTeams; ++a) {          // 插入排序：n=10
         const int cur = idx[a];
-        const double kv = key[cur];
+        const std::int64_t kv = key[cur];
         int b = a - 1;
         while (b >= 0 && key[idx[b]] > kv) { idx[b + 1] = idx[b]; --b; }
         idx[b + 1] = cur;
     }
 
-    for (int p = 0; p < kTeams; ++p) rankOut[p] = idx[p];
-    for (int t = 0; t < kTeams; ++t)
-        for (int c = 0; c < 4; ++c) scoreOut[t][c] = score[t][c];
+    for (int p = 0; p < kTeams; ++p) rankTable[idx[p]][p] += 1;
+    winnerSum2 += static_cast<std::int64_t>(score[idx[3]][0]) + score[idx[4]][0];
+    aSum2      += static_cast<std::int64_t>(score[idx[5]][0]) + score[idx[6]][0];
+    bSum2      += static_cast<std::int64_t>(score[idx[7]][0]) + score[idx[8]][0];
 }
 
 // ---------------------------------------------------------------------------
@@ -734,31 +780,19 @@ struct SimOutput {
     double playoffBLine = 0.0;
 };
 
-void accumulateOne(const int* ranked, int (*score)[4], RankMatrix table,
-                   double& winnerSum, double& aSum, double& bSum)
-{
-    for (int pos = 0; pos < kTeams; ++pos) table[ranked[pos]][pos] += 1;
-
-    const int wins[6] = {score[ranked[3]][0], score[ranked[4]][0], score[ranked[5]][0],
-                         score[ranked[6]][0], score[ranked[7]][0], score[ranked[8]][0]};
-    winnerSum += (wins[0] + wins[1]) / 2.0;
-    aSum      += (wins[2] + wins[3]) / 2.0;
-    bSum      += (wins[4] + wins[5]) / 2.0;
-}
-
 // 无剩余比赛时的确定性排名（对应 numpy.lexsort((-平局记录, -净胜局, -胜场))）
 void deterministicRanks(const ScoreArray nowScore, int* rankOut) {
-    double key[kTeams];
+    std::int64_t key[kTeams];
     for (int t = 0; t < kTeams; ++t) {
-        key[t] = -static_cast<double>(nowScore[t][0]) * 10000.0
-                 - static_cast<double>(nowScore[t][2]) * 100.0
-                 - static_cast<double>(nowScore[t][3]);
+        key[t] = -static_cast<std::int64_t>(nowScore[t][0]) * 1000000LL
+                 - static_cast<std::int64_t>(nowScore[t][2]) * 1000LL
+                 - static_cast<std::int64_t>(nowScore[t][3]);
     }
     int idx[kTeams];
     for (int t = 0; t < kTeams; ++t) idx[t] = t;
     for (int a = 1; a < kTeams; ++a) {
         const int cur = idx[a];
-        const double kv = key[cur];
+        const std::int64_t kv = key[cur];
         int b = a - 1;
         while (b >= 0 && key[idx[b]] > kv) { idx[b + 1] = idx[b]; --b; }
         idx[b + 1] = cur;
@@ -797,6 +831,23 @@ ReachResult computeReachable(const ScoreArray nowScore, const MatchList& matches
         return out;
     }
 
+    // 打包前校验 6-bit 边界（0..63）：防止负数或进位溢出污染相邻队伍位段
+    int rem[kTeams]{};
+    for (const auto& m : matches) {
+        if (m.first < 0 || m.first >= kTeams || m.second < 0 || m.second >= kTeams) {
+            out.analyzed = false;
+            return out;
+        }
+        ++rem[m.first];
+        ++rem[m.second];
+    }
+    for (int t = 0; t < kTeams; ++t) {
+        if (nowScore[t][0] < 0 || nowScore[t][0] + rem[t] > 63) {
+            out.analyzed = false;
+            return out;
+        }
+    }
+
     // 胜场向量打包成 uint64：每队 6 bit（胜场 0..63，常规赛远用不到）
     constexpr int kBits = 6;
     constexpr std::uint64_t kMask = (std::uint64_t{1} << kBits) - 1;
@@ -813,19 +864,17 @@ ReachResult computeReachable(const ScoreArray nowScore, const MatchList& matches
     cur.push_back(pack(base.data()));
 
     std::vector<std::uint64_t> next;
-    std::unordered_set<std::uint64_t> seen;
     for (const auto& m : matches) {
         next.clear();
-        seen.clear();
-        seen.reserve(cur.size() * 2 + 16);
+        next.reserve(cur.size() * 2);
         const std::uint64_t incA = std::uint64_t{1} << (kBits * m.first);
         const std::uint64_t incB = std::uint64_t{1} << (kBits * m.second);
         for (const std::uint64_t s : cur) {
-            // 平局记录/净胜局不影响「能不能进这个名次」——这里只关心上界，故不必解包洗牌，
-            // 直接对位加 1 即可；只有进位溢出（某队胜场超 63）时才需要解包重算，实际不会发生。
-            if (seen.insert(s + incA).second) next.push_back(s + incA);
-            if (seen.insert(s + incB).second) next.push_back(s + incB);
+            next.push_back(s + incA);
+            next.push_back(s + incB);
         }
+        std::sort(next.begin(), next.end());
+        next.erase(std::unique(next.begin(), next.end()), next.end());
         if (next.size() > kReachStateCap) {
             out.analyzed = false;
             out.states = next.size();
@@ -881,23 +930,32 @@ SimOutput runSimulation(const CumTable cum,
     }
 
     if (threads < 1) threads = 1;
+    const std::vector<CompactMatch> compact = buildCompactMatches(cum, matches);
+    const CompactMatch* compactPtr = compact.data();
+    const int nMatches = static_cast<int>(compact.size());
+
     const std::int64_t chunks = (simCount + kChunk - 1) / kChunk;
     std::vector<SimOutput> locals(static_cast<std::size_t>(threads));
 
     auto worker = [&](int tid) {
-        SimOutput& lo = locals[static_cast<std::size_t>(tid)];
+        // 线程栈上局部累加，循环结束后一次性写回 locals[tid]，彻底消除伪共享
+        SimOutput lo{};
+        std::int64_t w2 = 0;
+        std::int64_t a2 = 0;
+        std::int64_t b2 = 0;
         Rng rng(seed + 0x9E3779B97F4A7C15ull * static_cast<std::uint64_t>(tid + 1));
-        int ranked[kTeams];
-        int score[kTeams][4];
         // 每个 worker 静态领取连续 chunk：无原子争用；(seed, threads) 固定即可复现
         for (std::int64_t c = tid; c < chunks; c += threads) {
             const std::int64_t begin = c * kChunk;
             const std::int64_t end = std::min(begin + kChunk, simCount);
             for (std::int64_t it = begin; it < end; ++it) {
-                oneTest(cum, matches, nowScore, rng, ranked, score);
-                accumulateOne(ranked, score, lo.rankTable, lo.winnerLine, lo.playoffALine, lo.playoffBLine);
+                oneTestCompact(compactPtr, nMatches, nowScore, rng, lo.rankTable, w2, a2, b2);
             }
         }
+        lo.winnerLine   = static_cast<double>(w2) * 0.5;
+        lo.playoffALine = static_cast<double>(a2) * 0.5;
+        lo.playoffBLine = static_cast<double>(b2) * 0.5;
+        locals[static_cast<std::size_t>(tid)] = lo;
     };
 
     if (threads == 1) {
@@ -995,7 +1053,7 @@ std::string scoreArrayToJson(const ScoreArray score) {
         for (int c = 0; c < 4; ++c) os << "    " << score[t][c] << (c == 3 ? "\n" : ",\n");
         os << "  ]" << (t == n - 1 ? "\n" : ",\n");
     }
-    os << "}";
+    os << "}\n";
     return os.str();
 }
 
@@ -1772,7 +1830,7 @@ std::string htmlHead() {
     <div class="container">
         <h1>🏆 IVL联赛排名预测分析</h1>
         <div class="subtitle">基于蒙特卡洛模拟的__SIMCOUNT__次预测结果</div>
-        
+__DELTA_TOGGLE__
         <div class="card">
             <div class="legend">
                 <div class="legend-item"><div class="legend-color group-winner"></div><span>胜者组</span></div>
@@ -2285,14 +2343,13 @@ std::string writeHtmlReport(const RankMatrix allRes,
             "</body>\n"
             "</html>";
 
-    // 顶部差值开关：插在副标题后面（模板里保持占位符，说明文字由调用方拼）
+    // 顶部差值开关：插在副标题后面（使用显式占位符 __DELTA_TOGGLE__，说明文字由调用方拼）
     std::string out = html.str();
-    const std::string subToken = "</div>\n        \n        <div class=\"card\">";
-    const std::size_t subPos = out.find(subToken);
+    const std::string toggleToken = "__DELTA_TOGGLE__";
+    const std::size_t subPos = out.find(toggleToken);
     if (subPos != std::string::npos) {
         std::ostringstream toggle;
-        toggle << "</div>\n"
-               << "\n"
+        toggle << "\n"
                << "        <div class=\"delta-toggle\">\n"
                << "            <label class=\"delta-switch\">\n"
                << "                <input type=\"checkbox\" id=\"delta-toggle-input\">\n"
@@ -2300,10 +2357,8 @@ std::string writeHtmlReport(const RankMatrix allRes,
                << "                <span>显示与上次模拟的差值</span>\n"
                << "            </label>\n"
                << "            <span class=\"delta-toggle-hint\">" << compareLabel << "</span>\n"
-               << "        </div>\n"
-               << "\n"
-               << "        <div class=\"card\">";
-        out.replace(subPos, subToken.size(), toggle.str());
+               << "        </div>\n";
+        out.replace(subPos, toggleToken.size(), toggle.str());
     }
 
     // 副标题里的模拟次数（模板里是占位符，避免写死成 100000）
@@ -2348,6 +2403,7 @@ std::string formatTeamLine(int i, const RankMatrix allRes, std::int64_t simCount
 // ---------------------------------------------------------------------------
 struct Options {
     bool noInput = false;
+    bool noDiff = false;
     std::string data = kDefaultData;
     std::string matches = kDefaultMatches;
     std::string scores = "";         // 空 = 按默认规则找 now_score.json
@@ -2370,6 +2426,24 @@ struct Specified {
     bool scores = false;
 };
 
+bool parseIntStrict(const std::string& s, long long& out) {
+    if (s.empty()) return false;
+    char* endp = nullptr;
+    const long long v = std::strtoll(s.c_str(), &endp, 10);
+    if (endp == s.c_str() || *endp != '\0') return false;
+    out = v;
+    return true;
+}
+
+bool parseUintStrict(const std::string& s, std::uint64_t& out) {
+    if (s.empty() || s[0] == '-') return false;
+    char* endp = nullptr;
+    const unsigned long long v = std::strtoull(s.c_str(), &endp, 10);
+    if (endp == s.c_str() || *endp != '\0') return false;
+    out = static_cast<std::uint64_t>(v);
+    return true;
+}
+
 void printUsage() {
     std::cout <<
         "IVL联赛排名预测分析 (C++ 版)\n"
@@ -2389,6 +2463,7 @@ void printUsage() {
         "  --threads <N>         模拟线程数，0=自动吃满核心（默认 0）\n"
         "  --seed <N>            随机种子（默认 20260101，固定种子可复现）\n"
         "  --out <路径>          报告输出路径（默认 cpp\\out\\ivl_prediction_report.html）\n"
+        "  --no-diff             跳过与 .bak 基准的二次对比模拟（提速一半）\n"
         "  --selftest            自检：概率归一/累积分布/可复现/统计收敛/赛程校验\n"
         "  --bench               单线程 vs 多线程耗时对比\n"
         "  --no-pause            结束时不等按键（默认只在双击运行时等）\n"
@@ -2415,6 +2490,8 @@ bool parseArgs(int argc, char** argv, Options& opt, Specified& spec, int& exitCo
         const std::string a = argv[i];
         if (a == "--no-input") {
             opt.noInput = true;
+        } else if (a == "--no-diff") {
+            opt.noDiff = true;
         } else if (a == "--data") {
             const char* v = needValue(i, "--data");
             if (!v) return false;
@@ -2432,27 +2509,35 @@ bool parseArgs(int argc, char** argv, Options& opt, Specified& spec, int& exitCo
         } else if (a == "--sim") {
             const char* v = needValue(i, "--sim");
             if (!v) return false;
-            opt.sim = std::strtoll(v, nullptr, 10);
-            if (!isSupportedSim(opt.sim)) {
+            long long parsedSim = 0;
+            if (!parseIntStrict(v, parsedSim) || !isSupportedSim(parsedSim)) {
                 std::cerr << "参数 --sim 只能取 " << simChoicesHelp() << "\n";
                 exitCode = 2;
                 return false;
             }
+            opt.sim = parsedSim;
             spec.sim = true;
         } else if (a == "--threads") {
             const char* v = needValue(i, "--threads");
             if (!v) return false;
-            opt.threads = static_cast<int>(std::strtol(v, nullptr, 10));
-            if (opt.threads < 0) {
-                std::cerr << "参数 --threads 不能为负\n";
+            long long parsedThreads = 0;
+            if (!parseIntStrict(v, parsedThreads) || parsedThreads < 0) {
+                std::cerr << "参数 --threads 必须是非负整数\n";
                 exitCode = 2;
                 return false;
             }
+            opt.threads = static_cast<int>(parsedThreads);
             spec.threads = true;
         } else if (a == "--seed") {
             const char* v = needValue(i, "--seed");
             if (!v) return false;
-            opt.seed = std::strtoull(v, nullptr, 10);
+            std::uint64_t parsedSeed = 0;
+            if (!parseUintStrict(v, parsedSeed)) {
+                std::cerr << "参数 --seed 必须是非负整数\n";
+                exitCode = 2;
+                return false;
+            }
+            opt.seed = parsedSeed;
             spec.seed = true;
         } else if (a == "--out") {
             const char* v = needValue(i, "--out");
@@ -2534,10 +2619,11 @@ bool loadSessionConfig(SessionConfig& cfg) {
             const std::string val = trim(line.substr(eq + 1));
             if (val.empty()) continue;
 
-            const std::int64_t num = std::strtoll(val.c_str(), nullptr, 10);
-            if (key == "sim" && isSupportedSim(num)) { cfg.sim = num; any = true; }
-            else if (key == "threads" && num >= 0) { cfg.threads = num; any = true; }
-            else if (key == "seed") { cfg.seed = std::strtoull(val.c_str(), nullptr, 10); any = true; }
+            long long num = 0;
+            std::uint64_t uval = 0;
+            if (key == "sim" && parseIntStrict(val, num) && isSupportedSim(num)) { cfg.sim = num; any = true; }
+            else if (key == "threads" && parseIntStrict(val, num) && num >= 0) { cfg.threads = num; any = true; }
+            else if (key == "seed" && parseUintStrict(val, uval)) { cfg.seed = uval; any = true; }
             else if (key == "out") { cfg.out = val; any = true; }
             else if (key == "data") { cfg.data = val; any = true; }
             else if (key == "matches") { cfg.matches = val; any = true; }
@@ -2571,15 +2657,6 @@ std::string ask(const std::string& prompt) {
     std::string line;
     if (!std::getline(std::cin, line)) return {};
     return trim(line);
-}
-
-bool parseIntStrict(const std::string& s, long long& out) {
-    if (s.empty()) return false;
-    char* endp = nullptr;
-    const long long v = std::strtoll(s.c_str(), &endp, 10);
-    if (endp == s.c_str() || *endp != '\0') return false;
-    out = v;
-    return true;
 }
 
 bool interactiveWizard(Options& opt, const Specified& spec) {
@@ -2739,13 +2816,13 @@ bool inputNowScore(const Options& opt, ScoreArray nowScore) {
                   << "要用它请先运行 cpp\\build\\ivlscore.exe 面板把队名改一致。\n\n";
     };
 
-    if (opt.noInput) {
+    if (opt.noInput || opt.bench) {
         if (unreadable) {
             warnUnreadable();
             return true;
         }
         std::cout << "使用已保存的积分数据\n\n";
-        saveScores(nowScore, scorePath);
+        if (!filePresent) saveScores(nowScore, scorePath);
         return true;
     }
 
@@ -3222,7 +3299,7 @@ void runBench(const Options& opt, const CumTable cum, const MatchList& matches, 
         const double sec = std::chrono::duration<double>(t1 - t0).count();
         std::cout << "  threads=" << std::setw(3) << threads << "  " << std::fixed << std::setprecision(3)
                   << std::setw(8) << sec << " s   " << std::setprecision(1)
-                  << (static_cast<double>(benchSim) / sec / 1e6) << " M 次/秒   胜者组线 "
+                  << (static_cast<double>(benchSim) / std::max(sec, 1e-9) / 1e6) << " M 次/秒   胜者组线 "
                   << fmt2(out.winnerLine) << "\n";
         return sec;
     };
@@ -3336,40 +3413,102 @@ int main(int argc, char** argv) {
     const auto afterSim = std::chrono::steady_clock::now();
 
     // ---- 基准：把"上一次"的存档重跑一遍，报告里的差值就是它和本次之差 ----
-    //   上一版积分 = <积分文件>.bak，上一版赛程 = <赛程文件>.bak（抓数据脚本写新的之前会先备份旧的那份）。
-    //   同一条种子、同一次模拟次数，所以差异只来自"积分/赛程变了"。
-    SimOutput prevOut = out;                       // 缺基准时 = 自己，差值全 0
-    std::string compareLabel = "没有找到上一次的存档（.bak），差值按 0 显示";
-    {
-        const std::string scoreBak = scorePath + ".bak";
+    //   上一版积分 = <积分文件>.bak，上一版赛程 = <赛程文件>.bak，上一版统计 = <stats>.bak。
+    //   同一条种子、同一次模拟次数，所以差异只来自"积分/赛程/统计变了"；完全一致时直接复用 out。
+    SimOutput prevOut = out;                       // 缺基准或无变化时 = 自己，差值全 0
+    double prevSimSec = 0.0;
+    std::string compareLabel = opt.noDiff
+        ? "已跳过与上一次存档（.bak）的对比模拟（--no-diff）"
+        : "没有找到上一次的存档（.bak），差值按 0 显示";
+    if (!opt.noDiff) {
+        const std::string scoreBak   = scorePath + ".bak";
         const std::string matchesBak = matchesPath + ".bak";
+        const std::string statsBak   = dataPath + ".bak";
 
         ScoreArray prevScore{};
         const bool hasPrevScore = fileExists(scoreBak) &&
                                   loadSavedScoresFrom(scoreBak, prevScore) == league.count();
-        const bool hasPrevMatches = fileExists(matchesBak);
+        if (!hasPrevScore) {
+            for (int t = 0; t < kTeams; ++t)
+                for (int c = 0; c < 4; ++c) prevScore[t][c] = nowScore[t][c];
+        }
 
-        if (hasPrevScore || hasPrevMatches) {
-            if (!hasPrevScore) {
-                for (int t = 0; t < kTeams; ++t)
-                    for (int c = 0; c < 4; ++c) prevScore[t][c] = nowScore[t][c];
+        MatchList prevRemaining = remaining;
+        bool usePrevMatches = false;
+        if (fileExists(matchesBak)) {
+            const MatchLoadReport prevRep = loadMatchFile(matchesBak, league);
+            if (!prevRep.matches.empty()) {
+                prevRemaining = prevRep.matches;
+                usePrevMatches = true;
             }
-            MatchList prevRemaining = remaining;
-            if (hasPrevMatches) {
-                const MatchLoadReport prevRep = loadMatchFile(matchesBak, league);
-                if (!prevRep.matches.empty()) prevRemaining = prevRep.matches;
-            }
-            CumTable prevCum{};
-            flattenCumulative(table, prevRemaining, prevCum);
-            prevOut = runSimulation(prevCum, prevRemaining, prevScore, simCount, threads, opt.seed);
+        }
 
-            std::ostringstream lb;
-            lb << "对比基准：上一次模拟（";
-            lb << (hasPrevScore ? "上一版积分" : "当前积分");
-            lb << " + ";
-            lb << (hasPrevMatches ? "上一版赛程 " : "当前赛程 ");
-            lb << prevRemaining.size() << " 场，同种子同次数）";
-            compareLabel = lb.str();
+        std::array<std::array<double, 6>, kTeams> prevStats{};
+        bool usePrevStats = false;
+        if (fileExists(statsBak)) {
+            const League prevLeague = loadLeague(statsBak);
+            if (prevLeague.count() == league.count()) {
+                bool allMapped = true;
+                for (int t = 0; t < league.count(); ++t) {
+                    const int pi = findTeam(prevLeague, league.names[static_cast<std::size_t>(t)]);
+                    if (pi < 0) { allMapped = false; break; }
+                    prevStats[static_cast<std::size_t>(t)] = prevLeague.stats[static_cast<std::size_t>(pi)];
+                }
+                usePrevStats = allMapped;
+            }
+        }
+
+        bool scoresChanged = false;
+        if (hasPrevScore) {
+            for (int t = 0; t < kTeams && !scoresChanged; ++t)
+                for (int c = 0; c < 4; ++c)
+                    if (prevScore[t][c] != nowScore[t][c]) { scoresChanged = true; break; }
+        }
+        const bool matchesChanged = usePrevMatches && (prevRemaining != remaining);
+        bool statsChanged = false;
+        if (usePrevStats) {
+            for (int t = 0; t < kTeams && !statsChanged; ++t)
+                for (int k = 0; k < 6; ++k)
+                    if (std::fabs(prevStats[static_cast<std::size_t>(t)][static_cast<std::size_t>(k)] -
+                                  league.stats[static_cast<std::size_t>(t)][static_cast<std::size_t>(k)]) > 1e-12) {
+                        statsChanged = true;
+                        break;
+                    }
+        }
+
+        if (hasPrevScore || usePrevMatches || usePrevStats) {
+            if (!scoresChanged && !matchesChanged && !statsChanged) {
+                compareLabel = "上一次存档（.bak）与当前输入完全一致，已直接复用本次结果（省去重复模拟）";
+            } else {
+                ResultTable prevTableStorage{};
+                const ResultTable* useTable = &table;
+                if (statsChanged) {
+                    for (int i = 0; i < league.count(); ++i) {
+                        for (int j = i + 1; j < league.count(); ++j) {
+                            simBo3(prevStats[static_cast<std::size_t>(i)].data(),
+                                   prevStats[static_cast<std::size_t>(j)].data(),
+                                   prevTableStorage[i][j]);
+                        }
+                    }
+                    useTable = &prevTableStorage;
+                }
+                CumTable prevCum{};
+                flattenCumulative(*useTable, prevRemaining, prevCum);
+                const auto prevT0 = std::chrono::steady_clock::now();
+                prevOut = runSimulation(prevCum, prevRemaining, prevScore, simCount, threads, opt.seed);
+                const auto prevT1 = std::chrono::steady_clock::now();
+                prevSimSec = std::chrono::duration<double>(prevT1 - prevT0).count();
+
+                std::ostringstream lb;
+                lb << "对比基准：上一次模拟（";
+                lb << (scoresChanged ? "上一版积分" : "当前积分");
+                lb << " + ";
+                lb << (matchesChanged ? "上一版赛程 " : "当前赛程 ");
+                lb << prevRemaining.size() << " 场";
+                if (statsChanged) lb << " + 上一版统计";
+                lb << "，同种子同次数）";
+                compareLabel = lb.str();
+            }
         }
     }
     std::cout << compareLabel << "\n";
@@ -3419,9 +3558,13 @@ int main(int argc, char** argv) {
     const double simSec = std::chrono::duration<double>(afterSim - startTime).count();
     const double totalSec = std::chrono::duration<double>(endTime - startTime).count();
     std::cout << "\n计算用时: " << std::fixed << std::setprecision(2) << totalSec << " 秒"
-              << "（其中模拟 " << std::setprecision(2) << simSec << " 秒，"
+              << "（主模拟 " << std::setprecision(2) << simSec << " 秒，"
               << std::setprecision(2) << (static_cast<double>(simCount) / std::max(simSec, 1e-9) / 1e6)
-              << " M 次/秒）\n";
+              << " M 次/秒";
+    if (prevSimSec > 0.0) {
+        std::cout << "；基准对比 " << std::setprecision(2) << prevSimSec << " 秒";
+    }
+    std::cout << "）\n";
 
     if (opt.bench) {
         std::cout << "\n";

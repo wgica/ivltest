@@ -23,6 +23,9 @@
 #include <vector>
 
 #ifdef _WIN32
+#  ifndef NOMINMAX
+#    define NOMINMAX
+#  endif
 #  include <windows.h>
 #endif
 
@@ -205,6 +208,22 @@ bool safeTeamName(const std::string& s) {
     for (unsigned char c : s)
         if (!(std::isalnum(c) || c == '.' || c == '_' || c == '-')) return false;
     return true;
+}
+
+std::string escapeHtml(const std::string& s) {
+    std::string out;
+    out.reserve(s.size());
+    for (char ch : s) {
+        switch (ch) {
+            case '&':  out += "&amp;"; break;
+            case '<':  out += "&lt;"; break;
+            case '>':  out += "&gt;"; break;
+            case '"':  out += "&quot;"; break;
+            case '\'': out += "&#39;"; break;
+            default:   out += ch; break;
+        }
+    }
+    return out;
 }
 
 // 从 JSON 文本里取 "team": [a, b, c, d]；取不到返回 false
@@ -458,7 +477,8 @@ function render() {
         const v = values[t][c];
         let bad = false;
         if (c === 0 || c === 1) bad = (v < 0 || v > MAXGAMES);
-        if (c === 2) bad = (Math.abs(v) > MAXGAMES);
+        if (c === 2) bad = (Math.abs(v) > 2 * MAXGAMES);
+        if (c === 3) bad = (Math.abs(v) > 3 * MAXGAMES);
         inp.classList.toggle('bad', bad);
     });
 
@@ -664,20 +684,31 @@ int main(int argc, char** argv) {
         for (std::size_t i = 0; i < scoreText.size(); ++i) {
             const char ch = scoreText[i];
             if (inStr) {
-                if (esc) esc = false;
-                else if (ch == '\\') esc = true;
-                else if (ch == '"') {
+                if (esc) {
+                    esc = false;
+                    cur += ch;
+                } else if (ch == '\\') {
+                    esc = true;
+                } else if (ch == '"') {
                     inStr = false;
                     if (depth == 1) {
-                        bool known = false;
-                        for (const std::string& t : teams) if (t == cur) { known = true; break; }
-                        if (!known && !cur.empty() &&
-                            std::find(unknownTeams.begin(), unknownTeams.end(), cur) == unknownTeams.end()) {
-                            unknownTeams.push_back(cur);
+                        std::size_t j = i + 1;
+                        while (j < scoreText.size() &&
+                               static_cast<unsigned char>(scoreText[j]) <= ' ') {
+                            ++j;
+                        }
+                        if (j < scoreText.size() && scoreText[j] == ':') {
+                            const std::string keyLower = toLowerAscii(cur);
+                            bool known = false;
+                            for (const std::string& t : teams) {
+                                if (t == keyLower) { known = true; break; }
+                            }
+                            if (!known && !cur.empty() &&
+                                std::find(unknownTeams.begin(), unknownTeams.end(), cur) == unknownTeams.end()) {
+                                unknownTeams.push_back(cur);
+                            }
                         }
                     }
-                } else if (!(cur.empty() && ch == ' ')) {
-                    cur += ch;
                 } else {
                     cur += ch;
                 }
@@ -692,14 +723,13 @@ int main(int argc, char** argv) {
         }
     }
 
-    // 3) 赛程场数上限（每队最多打几场）——用于校验，读不到就按全部两两对阵估算
-    int maxGames = static_cast<int>(teams.size()) - 1;
+    // 3) 赛程场数上限（每队最多打几场 = 已打场次 + 剩余赛程场次）——用于校验
+    int maxGames = 2 * (static_cast<int>(teams.size()) - 1);
     {
+        std::vector<int> perTeamRem(teams.size(), 0);
         const std::string matchesPath = resolveDataFile(args.matches);
         std::ifstream minp(matchesPath, std::ios::binary);
         if (minp) {
-            std::vector<int> perTeam(teams.size(), 0);
-            int found = 0;
             std::string ml;
             while (std::getline(minp, ml)) {
                 stripBom(ml);
@@ -710,14 +740,17 @@ int main(int argc, char** argv) {
                 const std::string t1 = toLowerAscii(parts[0]);
                 const std::string t2 = toLowerAscii(parts[1]);
                 for (std::size_t k = 0; k < teams.size(); ++k) {
-                    if (teams[k] == t1) { perTeam[k]++; ++found; }
-                    if (teams[k] == t2) { perTeam[k]++; }
+                    if (teams[k] == t1) perTeamRem[k]++;
+                    if (teams[k] == t2) perTeamRem[k]++;
                 }
             }
-            if (found > 0) {
-                maxGames = *std::max_element(perTeam.begin(), perTeam.end());
-            }
         }
+        int maxTotal = 0;
+        for (std::size_t k = 0; k < teams.size(); ++k) {
+            const int played = scores[k][0] + scores[k][1];
+            maxTotal = std::max(maxTotal, played + perTeamRem[k]);
+        }
+        if (maxTotal > 0) maxGames = maxTotal;
     }
 
     // 4) 注入模板
@@ -754,8 +787,8 @@ int main(int argc, char** argv) {
             unknownWarn += (i ? "、" : "") + unknownTeams[i];
         unknownWarn += "。请确认队名是否已改名（改名单或改 stats.txt 保持两边一致）。";
     }
-    replaceAll(html, "%UNKNOWNWARN%", unknownWarn);
-    replaceAll(html, "%TARGET%", absolutePath(scoresPath));
+    replaceAll(html, "%UNKNOWNWARN%", escapeHtml(unknownWarn));
+    replaceAll(html, "%TARGET%", escapeHtml(absolutePath(scoresPath)));
 
     args.out = resolveOutPath(args.out);
     std::ofstream out(args.out, std::ios::binary);
