@@ -1696,10 +1696,16 @@ std::string formatCount(std::int64_t n) {
     return s;
 }
 
+}  // namespace ivl
+
+#include "cond.hpp"
+
+namespace ivl {
+
 // ---------------------------------------------------------------------------
 // HTML 报告（对应 generate_html_report，结构与样式逐块对齐）
 // ---------------------------------------------------------------------------
-std::string htmlHead() {
+std::string htmlHead(bool includeCondCss = false) {
     return u8R"HTML(<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -2349,7 +2355,7 @@ std::string htmlHead() {
                 font-size: 0.9em;
             }
         }
-    </style>
+)HTML" + (includeCondCss ? condCss() : std::string{}) + u8R"HTML(    </style>
 </head>
 <body>
     <div class="container">
@@ -2391,7 +2397,8 @@ std::string writeHtmlReport(const RankMatrix allRes,
                             const std::string& simLabel,
                             double winnerLine,
                             double playoffALine,
-                            double playoffBLine)
+                            double playoffBLine,
+                            const ConditionReport* cond = nullptr)
 {
     const char* rankBarClasses[10] = {"bar-gold", "bar-silver", "bar-bronze", "bar-green",
                                       "bar-sky",  "bar-sky",    "bar-purple", "bar-purple",
@@ -2474,7 +2481,7 @@ std::string writeHtmlReport(const RankMatrix allRes,
     };
 
     std::ostringstream html;
-    html << htmlHead();
+    html << htmlHead(cond != nullptr && cond->enabled);
 
     for (const TeamRow& row : teamData) {
         const int i = row.index;
@@ -2872,7 +2879,8 @@ std::string writeHtmlReport(const RankMatrix allRes,
             "            if (btn) ivlSwitchStatView(btn);\n"
             "        })();\n"
             "    </script>\n"
-            "</body>\n"
+         << ((cond != nullptr && cond->enabled) ? condFooterHtml(*cond) : std::string{})
+         << "</body>\n"
             "</html>";
 
     // 顶部差值开关：插在副标题后面（使用显式占位符 __DELTA_TOGGLE__，说明文字由调用方拼）
@@ -2936,6 +2944,7 @@ std::string formatTeamLine(int i, const RankMatrix allRes, std::int64_t simCount
 struct Options {
     bool noInput = false;
     bool noDiff = false;
+    bool noCond = false;
     std::string data = kDefaultData;
     std::string matches = kDefaultMatches;
     std::string scores = "";         // 空 = 按默认规则找 now_score.json
@@ -2996,6 +3005,7 @@ void printUsage() {
         "  --seed <N>            随机种子（默认 20260101，固定种子可复现）\n"
         "  --out <路径>          报告输出路径（默认 cpp\\out\\ivl_prediction_report.html）\n"
         "  --no-diff             跳过与 .bak 基准的二次对比模拟（提速一半）\n"
+        "  --no-cond             跳过 HTML 报告里的「点击格子看达成条件」挖掘\n"
         "  --selftest            自检：概率归一/累积分布/可复现/统计收敛/赛程校验\n"
         "  --bench               单线程 vs 多线程耗时对比\n"
         "  --no-pause            结束时不等按键（默认只在双击运行时等）\n"
@@ -3024,6 +3034,8 @@ bool parseArgs(int argc, char** argv, Options& opt, Specified& spec, int& exitCo
             opt.noInput = true;
         } else if (a == "--no-diff") {
             opt.noDiff = true;
+        } else if (a == "--no-cond") {
+            opt.noCond = true;
         } else if (a == "--data") {
             const char* v = needValue(i, "--data");
             if (!v) return false;
@@ -3877,6 +3889,82 @@ int selfTest(const Options& opt, int& checks, int& failures) {
         report("得分表热力色端点正确且分段线性", ok, ok ? "端点 #F8696B / #FFEB84 / #63BE7B，21 个采样点与两段线性插值逐位相同" : firstBad);
     }
 
+    // --- 14. 条件挖掘引擎：140 格完整覆盖、不可达/锁定/必然路径语义自洽 ---
+    {
+        const SimOutput probe = runSimulation(cum, matches, scores, 200000, 8, opt.seed);
+        const ReachResult r = computeReachable(scores, matches, &probe.rankTable);
+        const ConditionReport cond = analyzeConditions(cum, matches, scores, probe.rankTable, r, 200000, "200k", opt.seed);
+        bool ok = cond.enabled && cond.samples == kCondSamples;
+        int cellCnt = 0, normalCnt = 0, impCnt = 0, lockCnt = 0, rareCnt = 0;
+        std::string badReason;
+        const int gRanges[4][2] = {{0, 3}, {4, 5}, {6, 7}, {8, 9}};
+
+        auto checkCell = [&](int t, int loP, int hiP, const CellCondition& c) {
+            ++cellCnt;
+            if (c.mainProb.empty()) {
+                ok = false;
+                if (badReason.empty()) badReason = "存在 mainProb 为空的格子";
+                return;
+            }
+            bool anyIn = false, anyOut = false;
+            if (r.analyzed) {
+                for (int p = 0; p < nTeams; ++p) {
+                    if (!r.reach[t][p]) continue;
+                    if (p >= loP && p <= hiP) anyIn = true;
+                    else anyOut = true;
+                }
+            } else {
+                anyIn = true;
+                anyOut = true;
+            }
+            if (c.kind == "impossible") {
+                ++impCnt;
+                if (anyIn || c.msg.empty()) {
+                    ok = false;
+                    if (badReason.empty()) badReason = "impossible 判定与可达性或文案矛盾";
+                }
+            } else if (c.kind == "locked") {
+                ++lockCnt;
+                if (!anyIn || anyOut || c.msg.empty()) {
+                    ok = false;
+                    if (badReason.empty()) badReason = "locked 判定与可达性或文案矛盾";
+                }
+            } else if (c.kind == "rare") {
+                ++rareCnt;
+                if (!anyIn || c.msg.empty()) {
+                    ok = false;
+                    if (badReason.empty()) badReason = "rare 判定缺少说明或标记了不可达格";
+                }
+            } else if (c.kind == "normal") {
+                ++normalCnt;
+                for (const CondPath& pt : c.paths) {
+                    if (pt.certain && pt.hitRatePct < 99.89) {
+                        ok = false;
+                        if (badReason.empty()) badReason = "certain 路径达成率低于 99.9%";
+                    }
+                }
+            } else {
+                ok = false;
+                if (badReason.empty()) badReason = "未知 kind: " + c.kind;
+            }
+        };
+
+        for (int t = 0; t < nTeams; ++t) {
+            for (int g = 0; g < 4; ++g)
+                checkCell(t, gRanges[g][0], gRanges[g][1], cond.teams[static_cast<std::size_t>(t)].groups[static_cast<std::size_t>(g)]);
+            for (int p = 0; p < nTeams; ++p)
+                checkCell(t, p, p, cond.teams[static_cast<std::size_t>(t)].ranks[static_cast<std::size_t>(p)]);
+        }
+        if (cellCnt != nTeams * (4 + nTeams)) {
+            ok = false;
+            badReason = "格子总数不对: " + std::to_string(cellCnt);
+        }
+        std::ostringstream detail;
+        detail << cellCnt << " 格（常规 " << normalCnt << " / 锁定 " << lockCnt
+               << " / 极罕见 " << rareCnt << " / 不可能 " << impCnt << "）";
+        report("条件挖掘引擎 140 格完整且语义自洽", ok, ok ? detail.str() : badReason);
+    }
+
     return failures == 0 ? 0 : 1;
 }
 
@@ -4113,6 +4201,16 @@ int main(int argc, char** argv) {
     // ---- 结构可达性：哪些名次是数学上不可能的（跟模拟次数无关）----
     const ReachResult reach = computeReachable(nowScore, remaining, &out.rankTable);
 
+    // ---- 条件挖掘：默认用独立 20 万样本池归纳点击弹窗的条件与单场影响度 ----
+    ConditionReport condReport;
+    double condSec = 0.0;
+    if (!opt.noCond) {
+        const auto cT0 = std::chrono::steady_clock::now();
+        condReport = analyzeConditions(cum, remaining, nowScore, out.rankTable, reach, simCount, simLabel, opt.seed);
+        const auto cT1 = std::chrono::steady_clock::now();
+        condSec = std::chrono::duration<double>(cT1 - cT0).count();
+    }
+
     std::cout << "胜者组分数线: " << fmt2(out.winnerLine) << "胜\n";
     std::cout << "附加组A分数线: " << fmt2(out.playoffALine) << "胜\n";
     std::cout << "附加组B分数线: " << fmt2(out.playoffBLine) << "胜\n";
@@ -4139,7 +4237,8 @@ int main(int argc, char** argv) {
     }
 
     const std::string html = writeHtmlReport(out.rankTable, prevOut, compareLabel, nowScore, reach, simCount, simLabel,
-                                            out.winnerLine, out.playoffALine, out.playoffBLine);
+                                            out.winnerLine, out.playoffALine, out.playoffBLine,
+                                            opt.noCond ? nullptr : &condReport);
     {
         std::ofstream f(opt.out, std::ios::binary);
         if (!f) {
@@ -4160,6 +4259,9 @@ int main(int argc, char** argv) {
               << " M 次/秒";
     if (prevSimSec > 0.0) {
         std::cout << "；基准对比 " << std::setprecision(2) << prevSimSec << " 秒";
+    }
+    if (condSec >= 0.01) {
+        std::cout << "；条件挖掘 " << std::setprecision(2) << condSec << " 秒";
     }
     std::cout << "）\n";
 

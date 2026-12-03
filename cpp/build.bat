@@ -81,6 +81,8 @@ if not defined NODE (
     if errorlevel 1 ( echo [ERROR] temp report generation failed & exit /b 1 )
     %NODE% tools\test_stats_sort.js out\_sort_check.html
     if errorlevel 1 ( echo [ERROR] test_stats_sort failed & exit /b 1 )
+    %NODE% tools\test_cond_modal.js out\_sort_check.html
+    if errorlevel 1 ( echo [ERROR] test_cond_modal failed & exit /b 1 )
     del /q out\_sort_check.html
 )
 
