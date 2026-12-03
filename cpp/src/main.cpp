@@ -802,23 +802,528 @@ void deterministicRanks(const ScoreArray nowScore, int* rankOut) {
 
 // ---------------------------------------------------------------------------
 // 结构可达性：哪些名次在剩余赛程里是数学上根本达不到的
-//   模拟次数再多也永远抽不到「不可能」的格子，但报告里它和「概率极小、只是没抽到」
-//   长得一模一样（都是 0 次）。这里把两者分开：
-//
-//   1. 枚举剩余对局所有胜负组合下的胜场向量（同一向量只保留一次，去重后数量远小于 2^N）
-//   2. 只用胜场定名次的上界：给定胜场 w_t，比 t 胜场多的队有 A 支、胜场相同的其他队有 E 支，
-//      那么 t 最好排 A+1、最差排 A+E+1（同胜场的谁先谁后由净胜局/平局记录决定，一律算它可能）
-//   3. 上界区间之外的名次 = 任何胜负组合都到不了 = 数学上不可能
-//
-//   这是一个「保守但对」的口径：它只会把真不可能的标成不可能，绝不会把可能的标成不可能。
+//   分三层联合判定（严格保守：只把数学上绝对不可能的标成「不可能」，绝不误杀可达格）：
+//   * 层次 1：胜场向量 DP + 每场 BO3 合法 (nw, dc) 的精确上下界，收紧同胜场小分比较
+//   * 层次 2：对「主模拟未命中但层次 1 认为可达」的灰区格，枚举同胜场内部交手的零和耦合
+//   * 层次 3：当状态数超过 200 万上限（如赛季初）时，退化为 57 节点 Dinic 最大流 + 小分界兜底
 // ---------------------------------------------------------------------------
-struct ReachResult {
-    ReachTable reach{};      // [队][名次 0..kTeams-1]
-    bool analyzed = false;   // false = 状态数超限，没算（报告里不标「不可能」）
-    std::size_t states = 0;  // 去重后的胜场向量个数
+enum class ReachMode {
+    None,
+    Exact,
+    WinTieBounds,
+    MaxFlowBounds
 };
 
-ReachResult computeReachable(const ScoreArray nowScore, const MatchList& matches) {
+struct ReachResult {
+    ReachTable reach{};          // [队][名次 0..kTeams-1]
+    bool analyzed = false;       // false = 未分析（报告里不标「不可能」）
+    ReachMode mode = ReachMode::None;
+    std::size_t states = 0;      // 去重后的胜场向量个数（MaxFlow 模式为 0）
+    int refinedImpossible = 0;   // 层次 2 额外消掉的灰区不可达格数
+};
+
+namespace reach_detail {
+
+// BO3 胜方 5 种合法 (净胜局, 平局记录) 对应的 lex = 1000*nw + dc 增量
+constexpr std::int64_t kWinLex[5] = {2000, 1000, 998, -1, -3};
+constexpr std::int64_t kWinLexMin  = -3;
+constexpr std::int64_t kWinLexMax  = 2000;
+constexpr std::int64_t kLoseLexMin = -2000;
+constexpr std::int64_t kLoseLexMax = 3;
+
+inline std::int64_t baseLex(const ScoreArray nowScore, int t) {
+    return 1000LL * static_cast<std::int64_t>(nowScore[t][2]) +
+           static_cast<std::int64_t>(nowScore[t][3]);
+}
+
+// 严格单射小分排序键（与插入排序 key[u] == key[t] 时队号小的 u<t 靠前完全等价）：
+// w[u] == w[t] 时，u 排在 t 前面 <=> tieKey(u) > tieKey(t)
+inline std::int64_t tieKeyFromLex(std::int64_t lex, int t) {
+    return 16LL * lex + static_cast<std::int64_t>(kTeams - 1 - t);
+}
+
+inline std::int64_t tieKeyMin(const ScoreArray nowScore, int t, int rw, int rl) {
+    const std::int64_t lex = baseLex(nowScore, t) +
+                             kWinLexMin * static_cast<std::int64_t>(rw) +
+                             kLoseLexMin * static_cast<std::int64_t>(rl);
+    return tieKeyFromLex(lex, t);
+}
+
+inline std::int64_t tieKeyMax(const ScoreArray nowScore, int t, int rw, int rl) {
+    const std::int64_t lex = baseLex(nowScore, t) +
+                             kWinLexMax * static_cast<std::int64_t>(rw) +
+                             kLoseLexMax * static_cast<std::int64_t>(rl);
+    return tieKeyFromLex(lex, t);
+}
+
+struct Dinic {
+    struct Edge { int to; int rev; int cap; };
+    std::vector<std::vector<Edge>> adj;
+    std::vector<int> level;
+    std::vector<int> it;
+
+    explicit Dinic(int n) : adj(static_cast<std::size_t>(n)), level(static_cast<std::size_t>(n)),
+                            it(static_cast<std::size_t>(n)) {}
+
+    void addEdge(int u, int v, int cap) {
+        adj[static_cast<std::size_t>(u)].push_back({v, static_cast<int>(adj[static_cast<std::size_t>(v)].size()), cap});
+        adj[static_cast<std::size_t>(v)].push_back({u, static_cast<int>(adj[static_cast<std::size_t>(u)].size()) - 1, 0});
+    }
+
+    bool bfs(int s, int t) {
+        std::fill(level.begin(), level.end(), -1);
+        int q[64];
+        int qh = 0, qt = 0;
+        level[static_cast<std::size_t>(s)] = 0;
+        q[qt++] = s;
+        while (qh < qt) {
+            const int u = q[qh++];
+            for (const Edge& e : adj[static_cast<std::size_t>(u)]) {
+                if (e.cap > 0 && level[static_cast<std::size_t>(e.to)] < 0) {
+                    level[static_cast<std::size_t>(e.to)] = level[static_cast<std::size_t>(u)] + 1;
+                    q[qt++] = e.to;
+                }
+            }
+        }
+        return level[static_cast<std::size_t>(t)] >= 0;
+    }
+
+    int dfs(int u, int t, int f) {
+        if (u == t || f == 0) return f;
+        for (int& i = it[static_cast<std::size_t>(u)];
+             i < static_cast<int>(adj[static_cast<std::size_t>(u)].size()); ++i) {
+            Edge& e = adj[static_cast<std::size_t>(u)][static_cast<std::size_t>(i)];
+            if (e.cap > 0 && level[static_cast<std::size_t>(e.to)] == level[static_cast<std::size_t>(u)] + 1) {
+                const int d = dfs(e.to, t, std::min(f, e.cap));
+                if (d > 0) {
+                    e.cap -= d;
+                    adj[static_cast<std::size_t>(e.to)][static_cast<std::size_t>(e.rev)].cap += d;
+                    return d;
+                }
+            }
+        }
+        return 0;
+    }
+
+    int maxFlow(int s, int t) {
+        int flow = 0;
+        constexpr int kInf = 1000000000;
+        while (bfs(s, t)) {
+            std::fill(it.begin(), it.end(), 0);
+            while (int f = dfs(s, t, kInf)) flow += f;
+        }
+        return flow;
+    }
+};
+
+}  // namespace reach_detail
+
+// 层次 3：最大流 + 小分上下界兜底（适用于任意场次规模，节点数 <= 57）
+ReachResult computeReachableMaxFlow(const ScoreArray nowScore, const MatchList& matches) {
+    using namespace reach_detail;
+    ReachResult out;
+
+    int rem[kTeams]{};
+    int pairAll[kTeams][kTeams]{};
+    for (const auto& m : matches) {
+        if (m.first < 0 || m.first >= kTeams || m.second < 0 || m.second >= kTeams || m.first == m.second) {
+            return out;
+        }
+        ++rem[m.first];
+        ++rem[m.second];
+        const int a = std::min(m.first, m.second);
+        const int b = std::max(m.first, m.second);
+        ++pairAll[a][b];
+    }
+    for (int t = 0; t < kTeams; ++t) {
+        if (nowScore[t][0] < 0) return out;
+    }
+
+    constexpr int kInf = 1000000;
+
+    for (int t = 0; t < kTeams; ++t) {
+        struct PairItem { int a; int b; int cnt; };
+        std::vector<PairItem> pairs;
+        int totalOther = 0;
+        int remOther[kTeams]{};
+        for (int a = 0; a < kTeams; ++a) {
+            if (a == t) continue;
+            for (int b = a + 1; b < kTeams; ++b) {
+                if (b == t || pairAll[a][b] == 0) continue;
+                pairs.push_back({a, b, pairAll[a][b]});
+                totalOther += pairAll[a][b];
+                remOther[a] += pairAll[a][b];
+                remOther[b] += pairAll[a][b];
+            }
+        }
+
+        // 1) bestRank[t]：t 全胜其余场次（2:0）时，最少有几支队必然排在 t 前面
+        int bestRank = kTeams - 1;
+        {
+            const int W = nowScore[t][0] + rem[t];
+            const std::int64_t tkMaxT = tieKeyMax(nowScore, t, rem[t], 0);
+
+            int forcedCnt = 0;
+            int maxAllowedW[kTeams]{};
+            std::vector<int> cand;
+            for (int u = 0; u < kTeams; ++u) {
+                if (u == t) continue;
+                const int w0 = nowScore[u][0];
+                const int maxW = w0 + remOther[u];
+                if (w0 > W) {
+                    ++forcedCnt;
+                } else if (maxW < W) {
+                    maxAllowedW[u] = maxW;
+                } else {
+                    const int rwU = W - w0;
+                    const int rlU = rem[u] - rwU;
+                    const std::int64_t tkMinU = tieKeyMin(nowScore, u, rwU, rlU);
+                    maxAllowedW[u] = (tkMaxT > tkMinU) ? W : (W - 1);
+                    if (maxAllowedW[u] < w0) {
+                        ++forcedCnt;
+                    } else if (maxW > maxAllowedW[u]) {
+                        cand.push_back(u);
+                    }
+                }
+            }
+            std::sort(cand.begin(), cand.end(), [&](int u, int v) {
+                return (nowScore[u][0] + remOther[u]) > (nowScore[v][0] + remOther[v]);
+            });
+
+            auto checkBest = [&](const bool exempt[kTeams]) -> bool {
+                if (totalOther == 0) return true;
+                const int S = 0;
+                const int T = 1;
+                const int teamBase = 2;
+                const int pairBase = 2 + kTeams;
+                Dinic dinic(pairBase + static_cast<int>(pairs.size()));
+                for (int pi = 0; pi < static_cast<int>(pairs.size()); ++pi) {
+                    const PairItem& pr = pairs[static_cast<std::size_t>(pi)];
+                    const int pNode = pairBase + pi;
+                    dinic.addEdge(S, pNode, pr.cnt);
+                    dinic.addEdge(pNode, teamBase + pr.a, pr.cnt);
+                    dinic.addEdge(pNode, teamBase + pr.b, pr.cnt);
+                }
+                for (int u = 0; u < kTeams; ++u) {
+                    if (u == t) continue;
+                    int cap = 0;
+                    if (exempt[u] || nowScore[u][0] > W || maxAllowedW[u] < nowScore[u][0]) {
+                        cap = kInf;
+                    } else {
+                        cap = maxAllowedW[u] - nowScore[u][0];
+                    }
+                    if (cap > 0) dinic.addEdge(teamBase + u, T, cap);
+                }
+                return dinic.maxFlow(S, T) == totalOther;
+            };
+
+            auto searchBest = [&](auto& self, int idx, int remChoose, bool exempt[kTeams]) -> bool {
+                if (remChoose == 0) return checkBest(exempt);
+                if (static_cast<int>(cand.size()) - idx < remChoose) return false;
+                const int u = cand[static_cast<std::size_t>(idx)];
+                exempt[u] = true;
+                if (self(self, idx + 1, remChoose - 1, exempt)) return true;
+                exempt[u] = false;
+                return self(self, idx + 1, remChoose, exempt);
+            };
+
+            for (int p = forcedCnt; p < kTeams; ++p) {
+                const int needExempt = p - forcedCnt;
+                if (needExempt >= static_cast<int>(cand.size())) {
+                    bestRank = p;
+                    break;
+                }
+                bool exempt[kTeams]{};
+                if (searchBest(searchBest, 0, needExempt, exempt)) {
+                    bestRank = p;
+                    break;
+                }
+            }
+        }
+
+        // 2) worstRank[t]：t 全败其余场次（0:2）时，最多有几支队能同时排在 t 前面
+        int worstRank = 0;
+        {
+            const int W = nowScore[t][0];
+            const std::int64_t tkMinT = tieKeyMin(nowScore, t, 0, rem[t]);
+
+            int forcedAhead = 0;
+            int needW[kTeams]{};
+            std::vector<int> cand;
+            for (int u = 0; u < kTeams; ++u) {
+                if (u == t) continue;
+                const int a = std::min(t, u);
+                const int b = std::max(t, u);
+                const int cntTU = pairAll[a][b];
+                const int wAfterT = nowScore[u][0] + cntTU;
+                const int maxW = wAfterT + remOther[u];
+                if (wAfterT > W) {
+                    ++forcedAhead;
+                } else if (maxW >= W) {
+                    const int rwU = W - nowScore[u][0];
+                    const int rlU = rem[u] - rwU;
+                    const std::int64_t tkMaxU = tieKeyMax(nowScore, u, rwU, rlU);
+                    const int minReqW = (tkMaxU > tkMinT) ? W : (W + 1);
+                    if (maxW >= minReqW) {
+                        if (wAfterT >= minReqW) {
+                            ++forcedAhead;
+                        } else {
+                            needW[u] = minReqW - wAfterT;
+                            cand.push_back(u);
+                        }
+                    }
+                }
+            }
+            std::sort(cand.begin(), cand.end(), [&](int u, int v) { return needW[u] < needW[v]; });
+
+            auto checkWorst = [&](const bool chosen[kTeams], int reqSum) -> bool {
+                if (reqSum == 0) return true;
+                if (reqSum > totalOther) return false;
+                const int S = 0;
+                const int T = 1;
+                const int teamBase = 2;
+                const int pairBase = 2 + kTeams;
+                Dinic dinic(pairBase + static_cast<int>(pairs.size()));
+                for (int pi = 0; pi < static_cast<int>(pairs.size()); ++pi) {
+                    const PairItem& pr = pairs[static_cast<std::size_t>(pi)];
+                    const int pNode = pairBase + pi;
+                    dinic.addEdge(S, pNode, pr.cnt);
+                    dinic.addEdge(pNode, teamBase + pr.a, pr.cnt);
+                    dinic.addEdge(pNode, teamBase + pr.b, pr.cnt);
+                }
+                for (int u = 0; u < kTeams; ++u) {
+                    if (chosen[u] && needW[u] > 0) dinic.addEdge(teamBase + u, T, needW[u]);
+                }
+                return dinic.maxFlow(S, T) == reqSum;
+            };
+
+            auto searchWorst = [&](auto& self, int idx, int remChoose, int reqSum, bool chosen[kTeams]) -> bool {
+                if (reqSum > totalOther) return false;
+                if (remChoose == 0) return checkWorst(chosen, reqSum);
+                if (static_cast<int>(cand.size()) - idx < remChoose) return false;
+                const int u = cand[static_cast<std::size_t>(idx)];
+                chosen[u] = true;
+                if (self(self, idx + 1, remChoose - 1, reqSum + needW[u], chosen)) return true;
+                chosen[u] = false;
+                return self(self, idx + 1, remChoose, reqSum, chosen);
+            };
+
+            const int maxP = forcedAhead + static_cast<int>(cand.size());
+            worstRank = forcedAhead;
+            for (int p = maxP; p > forcedAhead; --p) {
+                bool chosen[kTeams]{};
+                if (searchWorst(searchWorst, 0, p - forcedAhead, 0, chosen)) {
+                    worstRank = p;
+                    break;
+                }
+            }
+        }
+
+        if (worstRank < bestRank) {
+            // 防御性兜底：理论上不会出现，一旦出现退回安全全区间
+            bestRank = 0;
+            worstRank = kTeams - 1;
+        }
+        for (int p = bestRank; p <= worstRank; ++p) out.reach[t][p] = true;
+    }
+
+    out.analyzed = true;
+    out.mode = ReachMode::MaxFlowBounds;
+    out.states = 0;
+    return out;
+}
+
+// 层次 2：对「层次 1 认为可达、但主模拟未命中」的灰区格做精确耦合同分求解
+void refineReachableExact(const ScoreArray nowScore,
+                          const MatchList& matches,
+                          const int rem[kTeams],
+                          const RankMatrix* simHits,
+                          ReachResult& out)
+{
+    using namespace reach_detail;
+    const int M = static_cast<int>(matches.size());
+    if (M == 0 || M > 18) return;
+
+    struct GrayCell { int t; int p; };
+    std::vector<GrayCell> grays;
+    for (int t = 0; t < kTeams; ++t) {
+        for (int p = 0; p < kTeams; ++p) {
+            if (!out.reach[t][p]) continue;
+            if (simHits != nullptr && (*simHits)[t][p] > 0) continue;
+            grays.push_back({t, p});
+        }
+    }
+    if (grays.empty()) {
+        out.mode = ReachMode::Exact;
+        return;
+    }
+
+    bool proven[kTeams][kTeams]{};
+    bool uncertain[kTeams][kTeams]{};
+    std::int64_t budget[kTeams][kTeams]{};
+    constexpr std::int64_t kCellBudget = 2000000LL;
+    int undecided = static_cast<int>(grays.size());
+
+    const std::uint32_t totalMasks = std::uint32_t{1} << M;
+    for (std::uint32_t mask = 0; mask < totalMasks && undecided > 0; ++mask) {
+        int w[kTeams];
+        for (int t = 0; t < kTeams; ++t) w[t] = nowScore[t][0];
+        int winT[18], loseT[18];
+        for (int m = 0; m < M; ++m) {
+            const int a = matches[static_cast<std::size_t>(m)].first;
+            const int b = matches[static_cast<std::size_t>(m)].second;
+            if (((mask >> m) & 1u) == 0u) { winT[m] = a; loseT[m] = b; }
+            else                          { winT[m] = b; loseT[m] = a; }
+            ++w[winT[m]];
+        }
+
+        std::int64_t tkMin[kTeams], tkMax[kTeams];
+        for (int t = 0; t < kTeams; ++t) {
+            const int rw = w[t] - nowScore[t][0];
+            const int rl = rem[t] - rw;
+            tkMin[t] = tieKeyMin(nowScore, t, rw, rl);
+            tkMax[t] = tieKeyMax(nowScore, t, rw, rl);
+        }
+
+        for (const GrayCell& gc : grays) {
+            const int t = gc.t;
+            const int p = gc.p;
+            if (proven[t][p] || uncertain[t][p]) continue;
+
+            int above = 0, mustAhead = 0, canAhead = 0;
+            int tied[kTeams], nTied = 0;
+            bool inGroup[kTeams]{};
+            inGroup[t] = true;
+            for (int u = 0; u < kTeams; ++u) {
+                if (u == t) continue;
+                if (w[u] > w[t]) {
+                    ++above;
+                } else if (w[u] == w[t]) {
+                    tied[nTied++] = u;
+                    inGroup[u] = true;
+                    if (tkMin[u] > tkMax[t]) { ++mustAhead; ++canAhead; }
+                    else if (tkMax[u] > tkMin[t]) { ++canAhead; }
+                }
+            }
+            if (p < above + mustAhead || p > above + canAhead) continue;
+
+            if (nTied == 0) {
+                proven[t][p] = true;
+                --undecided;
+                continue;
+            }
+
+            // 划分同胜场组内部交手 vs 组外比赛
+            int intM[18], nInt = 0;
+            int tExtM[18], nTExt = 0;
+            std::int64_t extMin[kTeams]{}, extMax[kTeams]{};
+            for (int m = 0; m < M; ++m) {
+                const int wm = winT[m];
+                const int lm = loseT[m];
+                const bool wIn = inGroup[wm];
+                const bool lIn = inGroup[lm];
+                if (wIn && lIn) {
+                    intM[nInt++] = m;
+                } else if (wIn) {
+                    if (wm == t) tExtM[nTExt++] = m;
+                    else { extMin[wm] += kWinLexMin; extMax[wm] += kWinLexMax; }
+                } else if (lIn) {
+                    if (lm == t) tExtM[nTExt++] = m;
+                    else { extMin[lm] += kLoseLexMin; extMax[lm] += kLoseLexMax; }
+                }
+            }
+
+            // 保护阈值：内部耦合或 t 外部场次过多时保守置为不确定
+            if (nInt > 5 || nTExt > 5) {
+                uncertain[t][p] = true;
+                --undecided;
+                continue;
+            }
+
+            // 枚举 t 自身外部场次的所有可达 lex 增量并去重
+            std::vector<std::int64_t> tExtVals(1, 0);
+            for (int ei = 0; ei < nTExt; ++ei) {
+                const int m = tExtM[static_cast<std::size_t>(ei)];
+                const int sign = (winT[m] == t) ? 1 : -1;
+                std::vector<std::int64_t> nxt;
+                nxt.reserve(tExtVals.size() * 5);
+                for (const std::int64_t v : tExtVals) {
+                    for (int o = 0; o < 5; ++o) nxt.push_back(v + sign * kWinLex[o]);
+                }
+                std::sort(nxt.begin(), nxt.end());
+                nxt.erase(std::unique(nxt.begin(), nxt.end()), nxt.end());
+                tExtVals.swap(nxt);
+            }
+
+            std::int64_t intLex[kTeams]{};
+            const std::int64_t bLexT = baseLex(nowScore, t);
+            std::int64_t bLexU[kTeams]{};
+            for (int ui = 0; ui < nTied; ++ui) bLexU[tied[ui]] = baseLex(nowScore, tied[ui]);
+
+            bool hitBudget = false;
+            auto dfsInt = [&](auto& self, int d) -> bool {
+                if (++budget[t][p] > kCellBudget) {
+                    hitBudget = true;
+                    return false;
+                }
+                if (d == nInt) {
+                    for (const std::int64_t te : tExtVals) {
+                        const std::int64_t tkT = tieKeyFromLex(bLexT + intLex[t] + te, t);
+                        int forced = 0, can = 0;
+                        for (int ui = 0; ui < nTied; ++ui) {
+                            const int u = tied[ui];
+                            const std::int64_t uBase = bLexU[u] + intLex[u];
+                            const std::int64_t tkUmin = tieKeyFromLex(uBase + extMin[u], u);
+                            const std::int64_t tkUmax = tieKeyFromLex(uBase + extMax[u], u);
+                            if (tkUmin > tkT) { ++forced; ++can; }
+                            else if (tkUmax > tkT) { ++can; }
+                        }
+                        if (above + forced <= p && p <= above + can) return true;
+                    }
+                    return false;
+                }
+                const int m = intM[d];
+                const int wm = winT[m];
+                const int lm = loseT[m];
+                for (int o = 0; o < 5; ++o) {
+                    const std::int64_t dLex = kWinLex[o];
+                    intLex[wm] += dLex;
+                    intLex[lm] -= dLex;
+                    if (self(self, d + 1)) return true;
+                    intLex[wm] -= dLex;
+                    intLex[lm] += dLex;
+                    if (hitBudget) return false;
+                }
+                return false;
+            };
+
+            if (dfsInt(dfsInt, 0)) {
+                proven[t][p] = true;
+                --undecided;
+            } else if (hitBudget) {
+                uncertain[t][p] = true;
+                --undecided;
+            }
+        }
+    }
+
+    bool anyUncertain = false;
+    for (const GrayCell& gc : grays) {
+        if (uncertain[gc.t][gc.p]) {
+            anyUncertain = true;
+        } else if (!proven[gc.t][gc.p]) {
+            out.reach[gc.t][gc.p] = false;
+            ++out.refinedImpossible;
+        }
+    }
+    if (!anyUncertain) out.mode = ReachMode::Exact;
+}
+
+ReachResult computeReachable(const ScoreArray nowScore,
+                             const MatchList& matches,
+                             const RankMatrix* simHits = nullptr)
+{
+    using namespace reach_detail;
     ReachResult out;
 
     // 空赛程：胜负已定，每个队只可能落在唯一名次上
@@ -827,26 +1332,26 @@ ReachResult computeReachable(const ScoreArray nowScore, const MatchList& matches
         deterministicRanks(nowScore, ranked);
         for (int p = 0; p < kTeams; ++p) out.reach[ranked[p]][p] = true;
         out.analyzed = true;
+        out.mode = ReachMode::Exact;
         out.states = 1;
         return out;
     }
 
-    // 打包前校验 6-bit 边界（0..63）：防止负数或进位溢出污染相邻队伍位段
+    // 统计每队剩余场次，并校验边界
     int rem[kTeams]{};
     for (const auto& m : matches) {
-        if (m.first < 0 || m.first >= kTeams || m.second < 0 || m.second >= kTeams) {
-            out.analyzed = false;
+        if (m.first < 0 || m.first >= kTeams || m.second < 0 || m.second >= kTeams || m.first == m.second) {
             return out;
         }
         ++rem[m.first];
         ++rem[m.second];
     }
+    bool fits6Bit = true;
     for (int t = 0; t < kTeams; ++t) {
-        if (nowScore[t][0] < 0 || nowScore[t][0] + rem[t] > 63) {
-            out.analyzed = false;
-            return out;
-        }
+        if (nowScore[t][0] < 0) return out;
+        if (nowScore[t][0] + rem[t] > 63) fits6Bit = false;
     }
+    if (!fits6Bit) return computeReachableMaxFlow(nowScore, matches);
 
     // 胜场向量打包成 uint64：每队 6 bit（胜场 0..63，常规赛远用不到）
     constexpr int kBits = 6;
@@ -876,31 +1381,51 @@ ReachResult computeReachable(const ScoreArray nowScore, const MatchList& matches
         std::sort(next.begin(), next.end());
         next.erase(std::unique(next.begin(), next.end()), next.end());
         if (next.size() > kReachStateCap) {
-            out.analyzed = false;
-            out.states = next.size();
-            return out;
+            // 状态数超 200 万上限时自动启用层次 3（最大流 + 小分界兜底）
+            return computeReachableMaxFlow(nowScore, matches);
         }
         cur.swap(next);
     }
     out.analyzed = true;
+    out.mode = ReachMode::WinTieBounds;
     out.states = cur.size();
 
-    // 逐向量展开成可达名次区间
+    // 层次 1：逐胜场向量展开，并叠加 BO3 合法 (nw, dc) 的严格小分上下界
     for (const std::uint64_t s : cur) {
         int w[kTeams];
-        for (int t = 0; t < kTeams; ++t)
+        std::int64_t tkMin[kTeams];
+        std::int64_t tkMax[kTeams];
+        for (int t = 0; t < kTeams; ++t) {
             w[t] = static_cast<int>((s >> (kBits * t)) & kMask);
+            const int rw = w[t] - nowScore[t][0];
+            const int rl = rem[t] - rw;
+            tkMin[t] = tieKeyMin(nowScore, t, rw, rl);
+            tkMax[t] = tieKeyMax(nowScore, t, rw, rl);
+        }
 
         for (int t = 0; t < kTeams; ++t) {
-            int above = 0, same = 0;
+            int mustAhead = 0;
+            int canAhead = 0;
             for (int u = 0; u < kTeams; ++u) {
                 if (u == t) continue;
-                if (w[u] > w[t]) ++above;
-                else if (w[u] == w[t]) ++same;
+                if (w[u] > w[t]) {
+                    ++mustAhead;
+                    ++canAhead;
+                } else if (w[u] == w[t]) {
+                    if (tkMin[u] > tkMax[t]) {
+                        ++mustAhead;
+                        ++canAhead;
+                    } else if (tkMax[u] > tkMin[t]) {
+                        ++canAhead;
+                    }
+                }
             }
-            for (int p = above; p <= above + same; ++p) out.reach[t][p] = true;
+            for (int p = mustAhead; p <= canAhead; ++p) out.reach[t][p] = true;
         }
     }
+
+    // 层次 2：仅对剩余赛程 <= 18 场的灰区格执行精确耦合校验
+    refineReachableExact(nowScore, matches, rem, simHits, out);
     return out;
 }
 
@@ -1981,17 +2506,24 @@ std::string writeHtmlReport(const RankMatrix allRes,
     std::string reachNote;
     if (reach.analyzed) {
         std::ostringstream ns;
-        ns << "            <div class=\"reach-note\">"
-           << "本页已枚举剩余赛程的全部 "
-           << formatCount(static_cast<std::int64_t>(reach.states))
-           << " 种胜负组合（同胜负组合只算一次），标 <b>不可能</b> 的名次是数学上根本达不到的："
+        ns << "            <div class=\"reach-note\">";
+        if (reach.mode == ReachMode::MaxFlowBounds) {
+            ns << "剩余赛程组合数较大，本页已通过最大流与小分界定理判定必然锁定或彻底无缘的名次；";
+        } else {
+            ns << "本页已枚举剩余赛程的全部 "
+               << formatCount(static_cast<std::int64_t>(reach.states))
+               << " 种胜负组合（同胜负组合只算一次）并结合净胜局/平局上下界";
+            if (reach.mode == ReachMode::Exact) ns << "及同胜场耦合精确校验";
+            ns << "，";
+        }
+        ns << "标 <b>不可能</b> 的名次是数学上根本达不到的："
            << "模拟多少次都不会出现，和「概率极小、这次没抽到」不是一回事。"
            << "标 <b>未出现/" << simLabel << "</b> 的名次则是理论上有可能、只是这 "
            << formatCount(simCount) << " 次没抽到。"
            << "</div>";
         reachNote = ns.str();
     } else {
-        reachNote = "            <div class=\"reach-note\">剩余赛程的胜负组合数超出枚举上限，" +
+        reachNote = "            <div class=\"reach-note\">剩余赛程结构异常或无法分析，" +
                     std::string("本页不做「不可能」标注，0 次一律显示为 未出现/") + simLabel + "。</div>";
     }
 
@@ -3159,11 +3691,76 @@ int selfTest(const Options& opt, int& checks, int& failures) {
                     }
                 }
             }
-            os << "，不可能格 " << impossibleCells << "，模拟命中 " << hit << " 格";
+            os << "，不可能格 " << impossibleCells << "，模拟命中 " << hit << " 格"
+               << "（层次2精修 " << r.refinedImpossible << " 格）";
             report("模拟命中的名次一定被判为可达", miss == 0,
                    miss == 0 ? os.str() : (os.str() + "；误判 " + std::to_string(miss) + " 格，首个: " + firstMiss));
+
+            // (c) 层次 3（MaxFlow）对真实赛程的保守完备性：真可达格绝不能被误杀
+            const ReachResult rMF = computeReachableMaxFlow(scores, matches);
+            int mfMiss = 0;
+            for (int t = 0; t < nTeams; ++t) {
+                for (int p = 0; p < nTeams; ++p) {
+                    if (r.reach[t][p] && !rMF.reach[t][p]) ++mfMiss;
+                }
+            }
+            report("层次3(最大流兜底)对真实赛程不漏判可达格",
+                   rMF.analyzed && rMF.mode == ReachMode::MaxFlowBounds && mfMiss == 0,
+                   "误杀 " + std::to_string(mfMiss) + " 格");
         } else {
             report("可达性枚举未超上限（超限则报告不标「不可能」）", false, os.str());
+        }
+
+        // (d) 层次 1 专项：同胜场 (nw, dc) 上下界收紧
+        {
+            ScoreArray sc1{};
+            sc1[0][0] = 5; sc1[0][2] = 4;
+            sc1[1][0] = 4; sc1[1][2] = -4;
+            const MatchList m1 = {{0, 2}, {1, 3}};
+            const ReachResult r1 = computeReachable(sc1, m1);
+            const bool ok1 = r1.analyzed && r1.reach[0][0] && !r1.reach[0][1] &&
+                             !r1.reach[1][0] && r1.reach[1][1];
+            report("层次1：(nw,dc)上下界正确拦截不可能反超", ok1,
+                   ok1 ? "Team0稳居第1，Team1不可能第1" : "边界判定不符合预期");
+        }
+
+        // (e) 层次 2 专项：多队零和耦合精确消除灰区假可达
+        {
+            ScoreArray sc2{};
+            sc2[0][0] = 5; sc2[0][2] = 0;  sc2[0][3] = 0;
+            sc2[1][0] = 4; sc2[1][2] = -2; sc2[1][3] = 1;
+            sc2[2][0] = 5; sc2[2][2] = 0;  sc2[2][3] = 0;
+            const MatchList m2 = {{1, 2}};
+            const ReachResult r2 = computeReachable(sc2, m2);
+            const bool ok2 = r2.analyzed && r2.mode == ReachMode::Exact &&
+                             r2.reach[0][0] && r2.reach[0][1] && !r2.reach[0][2] &&
+                             r2.refinedImpossible >= 1;
+            report("层次2：零和耦合精确消除假可达名次", ok2,
+                   "refinedImpossible=" + std::to_string(r2.refinedImpossible) +
+                       (r2.reach[0][2] ? "（未拦截第3名）" : "（已拦截第3名）"));
+        }
+
+        // (f) 层次 3 专项：大场次最大流正确锁定第1/第10与出局名次
+        {
+            ScoreArray sc3{};
+            sc3[0][0] = 20;
+            for (int u = 1; u <= 7; ++u) sc3[u][0] = 5;
+            sc3[8][0] = 0;
+            sc3[9][0] = 0;
+            sc3[9][2] = -20;  // 净胜局 -20，绝不可能靠小分反超 0 胜且最多输 2 场的 Team8
+            MatchList m3;
+            for (int a = 1; a <= 8; ++a)
+                for (int b = a + 1; b <= 8; ++b)
+                    if (!(b == 8 && a > 2)) m3.emplace_back(a, b);  // Team 8 仅剩 2 场，Teams 1..7 满循环
+            const ReachResult r3 = computeReachableMaxFlow(sc3, m3);
+            const bool topLocked = r3.reach[0][0] && !r3.reach[0][1];
+            const bool elimTop4  = !r3.reach[8][0] && !r3.reach[8][1] && !r3.reach[8][2] && !r3.reach[8][3];
+            const bool botLocked = r3.reach[9][9] && !r3.reach[9][8];
+            report("层次3：大场次最大流正确锁定前4/淘汰名次",
+                   r3.analyzed && topLocked && elimTop4 && botLocked,
+                   std::string("topLocked=") + (topLocked ? "1" : "0") +
+                       " elimTop4=" + (elimTop4 ? "1" : "0") +
+                       " botLocked=" + (botLocked ? "1" : "0"));
         }
     }
 
@@ -3514,7 +4111,7 @@ int main(int argc, char** argv) {
     std::cout << compareLabel << "\n";
 
     // ---- 结构可达性：哪些名次是数学上不可能的（跟模拟次数无关）----
-    const ReachResult reach = computeReachable(nowScore, remaining);
+    const ReachResult reach = computeReachable(nowScore, remaining, &out.rankTable);
 
     std::cout << "胜者组分数线: " << fmt2(out.winnerLine) << "胜\n";
     std::cout << "附加组A分数线: " << fmt2(out.playoffALine) << "胜\n";
