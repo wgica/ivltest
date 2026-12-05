@@ -164,7 +164,7 @@ for (const id of EXPECTED_SEASONS) {
     if (!ok) break;
   }
 
-  check(`数据包校验 ${id} (${b.format})`, ok, err || `${b.finished + 1} 帧×2, sim=${b.simCount}`);
+  check(`数据包校验 ${id} (${b.format})`, ok, err || `${b.finished + 1} 帧×3, sim=${b.simCount}`);
 }
 
 // ---------- 1b. 2026-autumn k=81 (full) 与 ivlsim 主程序直接交叉校验 ----------
@@ -244,11 +244,14 @@ if (scriptMatch) {
       const el = {
         tagName: tag.toUpperCase(),
         id: id || '',
-        style: {},
+        parentNode: null,
+        style: { setProperty: (k, v) => { el.style[k] = String(v); } },
         value: '0',
         max: '90',
         checked: false,
         className: '',
+        offsetHeight: 560,
+        get children() { return children; },
         classList: {
           add: (c) => { classes.add(c); el.className = [...classes].join(' '); },
           remove: (c) => { classes.delete(c); el.className = [...classes].join(' '); },
@@ -262,8 +265,14 @@ if (scriptMatch) {
         },
         setAttribute: (k, v) => { attrs[k] = String(v); },
         getAttribute: (k) => (k in attrs ? attrs[k] : null),
+        removeAttribute: (k) => { delete attrs[k]; },
         addEventListener: (ev, fn) => { (listeners[ev] = listeners[ev] || []).push(fn); },
         appendChild: (ch) => {
+          if (ch.parentNode && ch.parentNode.children) {
+            const oldIdx = ch.parentNode.children.indexOf(ch);
+            if (oldIdx >= 0) ch.parentNode.children.splice(oldIdx, 1);
+          }
+          ch.parentNode = el;
           children.push(ch);
           if (ch.tagName === 'SCRIPT' && ch.src) {
             const m = ch.src.match(/data\/([^/]+)\.js$/);
@@ -275,12 +284,29 @@ if (scriptMatch) {
           }
           return ch;
         },
+        insertBefore: (ch, ref) => {
+          if (ch.parentNode && ch.parentNode.children) {
+            const oldIdx = ch.parentNode.children.indexOf(ch);
+            if (oldIdx >= 0) ch.parentNode.children.splice(oldIdx, 1);
+          }
+          ch.parentNode = el;
+          const idx = ref ? children.indexOf(ref) : -1;
+          if (idx >= 0) children.splice(idx, 0, ch);
+          else children.push(ch);
+          return ch;
+        },
         closest: () => null,
         querySelectorAll: () => [],
         querySelector: () => null,
-        getBoundingClientRect: () => ({ left: 0, width: 960, top: 0, height: 330 }),
+        getBoundingClientRect: () => {
+          if (el.tagName === 'TR' && el.parentNode && el.parentNode.children) {
+            const rowIdx = el.parentNode.children.indexOf(el);
+            return { left: 0, width: 960, top: Math.max(0, rowIdx) * 56, height: 56 };
+          }
+          return { left: 0, width: 960, top: 0, height: 330 };
+        },
         get innerHTML() { return _innerHTML; },
-        set innerHTML(v) { _innerHTML = String(v); },
+        set innerHTML(v) { _innerHTML = String(v); if (_innerHTML === '') children = []; },
         get textContent() { return _textContent; },
         set textContent(v) { _textContent = String(v); },
       };
@@ -321,6 +347,8 @@ if (scriptMatch) {
       addEventListener: (ev, fn) => { (winListeners[ev] = winListeners[ev] || []).push(fn); },
       setInterval,
       clearInterval,
+      setTimeout,
+      clearTimeout,
       Promise,
     };
     win.window = win;
@@ -347,6 +375,8 @@ if (scriptMatch) {
           encodeURIComponent,
           setInterval,
           clearInterval,
+          setTimeout,
+          clearTimeout,
           Promise,
         });
         await new Promise((r) => setTimeout(r, 20));
@@ -356,6 +386,16 @@ if (scriptMatch) {
         // 切步、切模式、开条件弹窗、切不同赛制赛季
         app.setStep(0);
         check('第 0 场渲染无异常且 svg 有输出', byId['traj-svg'].innerHTML.includes('<polyline') || byId['traj-svg'].innerHTML.includes('<circle'));
+
+        // 验证分组概率表持久化 <tr> 行池 + FLIP 排名变动动画
+        const rowsBefore = byId['group-tbody'].children.slice();
+        app.setStep(5);
+        const rowsAfter = byId['group-tbody'].children.slice();
+        const sameNodes = rowsBefore.length === 10 && rowsAfter.length === 10 &&
+          rowsBefore.every((n) => rowsAfter.includes(n));
+        const hasFlipMove = rowsAfter.some((r) => r.classList.contains('row-moving-up') || r.classList.contains('row-moving-down'));
+        check('分组表行节点复用且排名变动触发 FLIP 动画', sameNodes && hasFlipMove,
+          `rows=${rowsAfter.length}, sameNodes=${sameNodes}, flipTriggered=${hasFlipMove}`);
 
         app.setStep(78);
         app.openModal(0, 'g', 0);
@@ -368,18 +408,18 @@ if (scriptMatch) {
         check('切换上届均值回归先验模式成功', app.getState().mode === 'prior' && byId['mode-desc'].textContent.includes('50%'));
 
         app.setMode('full');
-        check('切换全季实力模式成功', app.getState().mode === 'full' && byId['group-tbody'].innerHTML.length > 100);
+        check('切换全季实力模式成功', app.getState().mode === 'full' && byId['group-tbody'].children.length === 10);
 
         await app.switchSeason('2025-summer', 80);
         app.openModal(0, 'g', 1);
-        check('切换 fmt_8_playin (2025-summer) 3分组表 & 弹窗正常', byId['group-thead'].innerHTML.includes('附加赛') && byId['ivl-cond-title'].innerHTML.includes('附加赛'));
+        check('切换 fmt_8_playin (2025-summer) 3分组表 & 弹窗正常', byId['group-thead'].innerHTML.includes('附加赛') && byId['ivl-cond-title'].innerHTML.includes('附加赛') && byId['group-tbody'].children[0].children.length === 6);
         app.closeModal();
 
         await app.switchSeason('2024-autumn', 85);
         app.setMetric('playoff');
         app.setGroupSort('cur');
         app.openModal(1, 'g', 1);
-        check('切换 fmt_6 (2024-autumn) 3分组表 & 败者组弹窗正常', byId['group-thead'].innerHTML.includes('败者组') && byId['ivl-cond-title'].innerHTML.includes('败者组'));
+        check('切换 fmt_6 (2024-autumn) 3分组表 & 败者组弹窗正常', byId['group-thead'].innerHTML.includes('败者组') && byId['ivl-cond-title'].innerHTML.includes('败者组') && byId['group-tbody'].children[0].children.length === 6);
         app.closeModal();
       } catch (err) {
         check('DOM shim 前端交互零异常', false, err && (err.stack || err.message));
