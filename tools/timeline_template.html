@@ -1056,6 +1056,419 @@
         }
         .loading-banner.show { display: block; }
 
+        /* 当前对局可视化与逐局预测对比 */
+        .mv-mode-tag {
+            font-size: 0.78em;
+            font-weight: 700;
+            color: #4f46e5;
+            background: #eef2ff;
+            border: 1px solid #c7d2fe;
+            padding: 3px 9px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+        .mv-hero {
+            background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%);
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 16px 20px;
+            margin-bottom: 14px;
+        }
+        .mv-scoreboard {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 14px;
+        }
+        .mv-team {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+        .mv-team.right {
+            flex-direction: row-reverse;
+            text-align: right;
+        }
+        .mv-team-dot {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            flex: none;
+            border: 1.5px solid rgba(15, 23, 42, 0.22);
+        }
+        .mv-team-name {
+            font-size: 1.32em;
+            font-weight: 800;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .mv-team.right .mv-team-name {
+            justify-content: flex-end;
+        }
+        .mv-team-sub {
+            font-size: 0.8em;
+            color: #64748b;
+            margin-top: 2px;
+            font-variant-numeric: tabular-nums;
+        }
+        .mv-win-tag {
+            font-size: 0.56em;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: #dcfce7;
+            color: #15803d;
+            border: 1px solid #bbf7d0;
+            letter-spacing: 0.02em;
+        }
+        .mv-center {
+            text-align: center;
+            padding: 0 8px;
+        }
+        .mv-meta {
+            font-size: 0.78em;
+            color: #64748b;
+            font-weight: 700;
+            margin-bottom: 3px;
+            white-space: nowrap;
+        }
+        .mv-score-big {
+            font-size: 2.05em;
+            font-weight: 900;
+            line-height: 1.05;
+            color: #1e293b;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 0.04em;
+        }
+        .mv-score-big .dim { color: #94a3b8; font-weight: 700; }
+        .mv-score-sub {
+            margin-top: 4px;
+            font-size: 0.78em;
+            color: #475569;
+            font-weight: 700;
+        }
+        .mv-wp-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            font-size: 0.84em;
+            font-weight: 800;
+            margin-bottom: 5px;
+            font-variant-numeric: tabular-nums;
+        }
+        .mv-wp-bar {
+            display: flex;
+            height: 22px;
+            border-radius: 999px;
+            overflow: hidden;
+            background: #e2e8f0;
+            box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.08);
+        }
+        .mv-wp-seg {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 0.78em;
+            font-weight: 800;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+            transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+            white-space: nowrap;
+            overflow: hidden;
+            font-variant-numeric: tabular-nums;
+        }
+        .mv-wp-foot {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px 12px;
+            margin-top: 10px;
+        }
+        .mv-verdict {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.82em;
+            font-weight: 800;
+            padding: 3px 10px;
+            border-radius: 999px;
+        }
+        .mv-verdict.ok { background: #dcfce7; color: #166534; }
+        .mv-verdict.even { background: #e0f2fe; color: #075985; }
+        .mv-verdict.upset { background: #fef3c7; color: #92400e; }
+        .mv-verdict.preview { background: #ede9fe; color: #5b21b6; }
+        .mv-shapes {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+        }
+        .mv-shape-chip {
+            font-size: 0.76em;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 6px;
+            background: #fff;
+            border: 1px solid #dbe2ea;
+            color: #475569;
+            font-variant-numeric: tabular-nums;
+        }
+        .mv-shape-chip.hit {
+            background: #eef2ff;
+            border-color: #6366f1;
+            color: #3730a3;
+        }
+        .mv-track-box {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 10px 14px 8px;
+            margin-bottom: 14px;
+        }
+        .mv-track-title {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.82em;
+            font-weight: 800;
+            color: #334155;
+            margin-bottom: 4px;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .mv-track-svg {
+            width: 100%;
+            height: 126px;
+            display: block;
+        }
+        .mv-games-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+        }
+        .mv-games-grid.cols-4 {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+        .mv-game-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 11px;
+            padding: 12px 13px;
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+        }
+        .mv-game-card.unplayed {
+            background: #fafafa;
+            border-style: dashed;
+            opacity: 0.82;
+        }
+        .mv-game-card.ot {
+            background: #fffbeb;
+            border-color: #fde68a;
+        }
+        .mv-g-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+        }
+        .mv-g-title {
+            font-weight: 800;
+            font-size: 0.94em;
+            color: #1e293b;
+        }
+        .mv-g-tag {
+            font-size: 0.74em;
+            font-weight: 800;
+            padding: 2px 8px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+        .mv-g-tag.win-a { background: #dcfce7; color: #166534; }
+        .mv-g-tag.win-b { background: #dbeafe; color: #1d4ed8; }
+        .mv-g-tag.draw { background: #e2e8f0; color: #334155; }
+        .mv-g-tag.muted { background: #f1f5f9; color: #64748b; }
+        .mv-g-tag.ot { background: #fef3c7; color: #92400e; }
+        .mv-g-score-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            background: #fff;
+            border: 1px solid #e8edf3;
+            border-radius: 8px;
+            padding: 7px 10px;
+            gap: 8px;
+        }
+        .mv-g-actual {
+            font-size: 1.48em;
+            font-weight: 900;
+            font-variant-numeric: tabular-nums;
+            color: #0f172a;
+            line-height: 1.1;
+        }
+        .mv-g-actual .lbl {
+            font-size: 0.48em;
+            font-weight: 700;
+            color: #64748b;
+            margin-right: 5px;
+            vertical-align: middle;
+        }
+        .mv-g-exp {
+            font-size: 0.78em;
+            color: #64748b;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            text-align: right;
+        }
+        .mv-wdl-bar {
+            display: flex;
+            height: 16px;
+            border-radius: 999px;
+            overflow: hidden;
+            background: #e2e8f0;
+        }
+        .mv-wdl-seg {
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 0.68em;
+            font-weight: 800;
+            text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+            white-space: nowrap;
+        }
+        .mv-wdl-seg.draw { background: #94a3b8; }
+        .mv-wdl-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75em;
+            color: #475569;
+            font-weight: 700;
+            margin-top: 4px;
+            font-variant-numeric: tabular-nums;
+            gap: 4px;
+        }
+        .mv-wdl-labels span.hit {
+            color: #4f46e5;
+            font-weight: 900;
+        }
+        .mv-halves {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .mv-half-card {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 8px 9px;
+        }
+        .mv-half-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 6px;
+            flex-wrap: wrap;
+        }
+        .mv-half-title {
+            font-size: 0.78em;
+            font-weight: 800;
+            color: #1e293b;
+        }
+        .mv-half-meta {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.74em;
+            font-variant-numeric: tabular-nums;
+        }
+        .mv-half-act {
+            font-weight: 800;
+            padding: 1px 6px;
+            border-radius: 999px;
+            background: #eef2ff;
+            color: #3730a3;
+            border: 1px solid #c7d2fe;
+        }
+        .mv-half-exp {
+            color: #64748b;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .mv-dist-list {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+        .mv-dist-row {
+            display: grid;
+            grid-template-columns: 70px 1fr 44px;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.74em;
+            font-variant-numeric: tabular-nums;
+        }
+        .mv-dist-row.actual {
+            background: #eef2ff;
+            border: 1px solid #c7d2fe;
+            border-radius: 5px;
+            padding: 2px 5px;
+            margin: 0 -5px;
+            font-weight: 800;
+            color: #3730a3;
+        }
+        .mv-dist-sc {
+            font-weight: 800;
+            color: #334155;
+            white-space: nowrap;
+        }
+        .mv-dist-sc small {
+            font-weight: 600;
+            color: #64748b;
+            margin-left: 2px;
+        }
+        .mv-dist-row.actual .mv-dist-sc,
+        .mv-dist-row.actual .mv-dist-sc small { color: #3730a3; }
+        .mv-dist-track {
+            height: 7px;
+            background: #e2e8f0;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .mv-dist-fill {
+            height: 100%;
+            border-radius: 999px;
+            opacity: 0.88;
+        }
+        .mv-dist-pct {
+            text-align: right;
+            font-weight: 700;
+            color: #475569;
+        }
+        .mv-dist-row.actual .mv-dist-pct { color: #4f46e5; }
+        .mv-g-sc-prob {
+            font-size: 0.72em;
+            color: #4f46e5;
+            font-weight: 700;
+            margin-top: 2px;
+        }
+        .mv-note {
+            margin-top: 12px;
+            font-size: 0.8em;
+            color: #64748b;
+            line-height: 1.5;
+        }
+
         @media (max-width: 768px) {
             body { padding: 12px 10px 132px; }
             h1 { font-size: 1.42em; }
@@ -1134,6 +1547,12 @@
             .cond-backdrop { align-items: flex-end; padding: 0; }
             .cond-modal { max-width: 100%; max-height: 86vh; border-radius: 16px 16px 0 0; }
             .cond-lev-bars { grid-template-columns: 1fr; }
+            .mv-hero { padding: 12px 12px; }
+            .mv-scoreboard { grid-template-columns: 1fr auto 1fr; gap: 6px; }
+            .mv-team-name { font-size: 1.05em; }
+            .mv-score-big { font-size: 1.55em; }
+            .mv-games-grid, .mv-games-grid.cols-4 { grid-template-columns: 1fr; }
+            .mv-track-svg { height: 104px; }
         }
         @media (max-width: 640px) {
             #summary-kpis, #team-cards-grid {
@@ -1238,6 +1657,15 @@
         </div>
     </div>
 
+    <!-- 当前对局可视化与逐局预测对比 -->
+    <div class="card" id="match-viz-card">
+        <div class="card-head">
+            <h2 id="mv-title">🎮 当前对局可视化与逐局预测对比</h2>
+            <div class="card-tools" id="mv-tools"></div>
+        </div>
+        <div id="mv-body"></div>
+    </div>
+
     <!-- 队伍平均得分 / 得失比 / 净胜分表 -->
     <div class="card">
         <div class="card-head">
@@ -1329,6 +1757,7 @@
         showSpoiler: false,
         showDelta: false,
         groupSort: 'exp',    // 'exp' | 'cur'
+        matchView: 'cur',    // 'cur' | 'next'
         statView: 'avg',     // 'avg' | 'ratio' | 'net'
         statSortCol: -1,
         statSortDesc: true,
@@ -1682,6 +2111,7 @@
         renderTrajectoryChart(season, frames);
         renderGroupTable(season, frame, prevFrame, standings, teamOrder, curRanked, hasCond);
         renderRankTable(season, frame, prevFrame, teamOrder, hasCond, rem);
+        renderMatchViz(season);
         renderStatsTable(season, curRanked);
         renderCutlinesAndCards(season, frame, prevFrame, standings, teamOrder);
         renderTimelineControls(season, rem);
@@ -2214,6 +2644,633 @@
             tb += '</tr>';
         }
         document.getElementById('rank-tbody').innerHTML = tb;
+    }
+
+    /* ---------- 当前对局可视化与泊松逐局预测引擎 ---------- */
+    var POIS_FACT = [1, 1, 2, 6, 24, 120];
+    var POIS_HALF_SCORES = [[0, 5], [1, 3], [2, 2], [3, 1], [5, 0]];
+    var POIS_ROUND_TOTALS = [
+        [0, 10], [1, 8], [2, 7], [2, 6], [3, 6], [3, 5],
+        [4, 4], [5, 5],
+        [5, 3], [6, 3], [6, 2], [7, 2], [8, 1], [10, 0]
+    ];
+    var POIS_ROUND_DIFFS = [-10, -7, -5, -4, -3, -2, 0, 0, 2, 3, 4, 5, 7, 10];
+
+    function calcHalfProb(mA, mB) {
+        var raw = new Array(5);
+        var sRaw = 0;
+        for (var i = 0; i < 5; i++) {
+            var pA = POIS_HALF_SCORES[i][0];
+            var pB = POIS_HALF_SCORES[i][1];
+            var a = (mA === 0) ? (pA === 0 ? 1 : 0) : (Math.pow(mA, pA) * Math.exp(-mA) / POIS_FACT[pA]);
+            var b = (mB === 0) ? (pB === 0 ? 1 : 0) : (Math.pow(mB, pB) * Math.exp(-mB) / POIS_FACT[pB]);
+            raw[i] = a * b;
+            sRaw += raw[i];
+        }
+        var p = new Array(5);
+        var expA = 0, expB = 0;
+        for (var j = 0; j < 5; j++) {
+            p[j] = sRaw > 0 ? raw[j] / sRaw : 0.2;
+            expA += p[j] * POIS_HALF_SCORES[j][0];
+            expB += p[j] * POIS_HALF_SCORES[j][1];
+        }
+        return { p: p, expA: expA, expB: expB };
+    }
+
+    function simRoundJs(p1, p2) {
+        return [
+            p1[0] * p2[0],
+            p1[0] * p2[1] + p1[1] * p2[0],
+            p1[0] * p2[2] + p1[2] * p2[0],
+            p1[1] * p2[1],
+            p1[0] * p2[3] + p1[3] * p2[0],
+            p1[1] * p2[2] + p1[2] * p2[1],
+            p1[1] * p2[3] + p1[2] * p2[2] + p1[3] * p2[1],
+            p1[0] * p2[4] + p1[4] * p2[0],
+            p1[2] * p2[3] + p1[3] * p2[2],
+            p1[1] * p2[4] + p1[4] * p2[1],
+            p1[3] * p2[3],
+            p1[2] * p2[4] + p1[4] * p2[2],
+            p1[3] * p2[4] + p1[4] * p2[3],
+            p1[4] * p2[4]
+        ];
+    }
+
+    function getPreMatchStats(season, matchIdx, mode) {
+        var muS = 2.05, muH = 2.25;
+        var upTo = mode === 'full' ? season.finished : Math.max(0, Math.min(season.finished, matchIdx));
+        var acc = [];
+        for (var t = 0; t < 10; t++) {
+            acc.push({
+                sR: [[0, 0], [0, 0], [0, 0]],
+                hR: [[0, 0], [0, 0], [0, 0]],
+                sA: [0, 0],
+                hA: [0, 0]
+            });
+        }
+        for (var i = 0; i < upTo; i++) {
+            var m = season.matches[i];
+            if (!m || !m.fin) continue;
+            for (var hi = 0; hi < m.hf.length; hi++) {
+                var e = m.hf[hi];
+                var rno = e[0], hIdx = e[1], sIdx = e[2], c1 = e[3], c2 = e[4];
+                acc[hIdx].hA[0] += c1; acc[hIdx].hA[1] += 1;
+                acc[sIdx].sA[0] += c2; acc[sIdx].sA[1] += 1;
+                if (rno >= 1 && rno <= 3) {
+                    acc[hIdx].hR[rno - 1][0] += c1; acc[hIdx].hR[rno - 1][1] += 1;
+                    acc[sIdx].sR[rno - 1][0] += c2; acc[sIdx].sR[rno - 1][1] += 1;
+                }
+            }
+        }
+        var out = [];
+        for (var t2 = 0; t2 < 10; t2++) {
+            var a = acc[t2];
+            var sArr, hArr;
+            if (mode === 'full') {
+                var sAll = a.sA[1] > 0 ? a.sA[0] / a.sA[1] : muS;
+                var hAll = a.hA[1] > 0 ? a.hA[0] / a.hA[1] : muH;
+                sArr = [0, 1, 2].map(function (r) { return a.sR[r][1] > 0 ? a.sR[r][0] / a.sR[r][1] : sAll; });
+                hArr = [0, 1, 2].map(function (r) { return a.hR[r][1] > 0 ? a.hR[r][0] / a.hR[r][1] : hAll; });
+            } else if (mode === 'prior' && season.priors && season.priors[t2]) {
+                var pr = season.priors[t2];
+                var mRoleP = 6.0, mRoundP = 3.0;
+                var sMeanP = (a.sA[0] + mRoleP * pr[0]) / (a.sA[1] + mRoleP);
+                var hMeanP = (a.hA[0] + mRoleP * pr[1]) / (a.hA[1] + mRoleP);
+                sArr = [0, 1, 2].map(function (r) {
+                    var rPrior = (a.sA[1] * sMeanP + mRoleP * pr[2 + r]) / (a.sA[1] + mRoleP);
+                    return (a.sR[r][0] + mRoundP * rPrior) / (a.sR[r][1] + mRoundP);
+                });
+                hArr = [0, 1, 2].map(function (r) {
+                    var rPrior = (a.hA[1] * hMeanP + mRoleP * pr[5 + r]) / (a.hA[1] + mRoleP);
+                    return (a.hR[r][0] + mRoundP * rPrior) / (a.hR[r][1] + mRoundP);
+                });
+            } else {
+                var mRole = 4.0, mRound = 3.0;
+                var sMean = (a.sA[0] + mRole * muS) / (a.sA[1] + mRole);
+                var hMean = (a.hA[0] + mRole * muH) / (a.hA[1] + mRole);
+                sArr = [0, 1, 2].map(function (r) { return (a.sR[r][0] + mRound * sMean) / (a.sR[r][1] + mRound); });
+                hArr = [0, 1, 2].map(function (r) { return (a.hR[r][0] + mRound * hMean) / (a.hR[r][1] + mRound); });
+            }
+            out.push([sArr[0], sArr[1], sArr[2], hArr[0], hArr[1], hArr[2]]);
+        }
+        return out;
+    }
+
+    function calcGamePred(statA, statB, roundIdx) {
+        var r = Math.max(0, Math.min(2, roundIdx));
+        var halfASurv = calcHalfProb(statA[r], statB[r + 3]);
+        var halfAHunt = calcHalfProb(statA[r + 3], statB[r]);
+        var pg = simRoundJs(halfASurv.p, halfAHunt.p);
+        var pWinA = 0, pDraw = 0, pWinB = 0, expA = 0, expB = 0;
+        var scores = [];
+        for (var i = 0; i < 14; i++) {
+            var d = POIS_ROUND_DIFFS[i];
+            var pr = pg[i];
+            if (d > 0) pWinA += pr;
+            else if (d < 0) pWinB += pr;
+            else pDraw += pr;
+            expA += pr * POIS_ROUND_TOTALS[i][0];
+            expB += pr * POIS_ROUND_TOTALS[i][1];
+            scores.push({ idx: i, a: POIS_ROUND_TOTALS[i][0], b: POIS_ROUND_TOTALS[i][1], diff: d, p: pr });
+        }
+        return {
+            pg: pg,
+            pWinA: pWinA,
+            pDraw: pDraw,
+            pWinB: pWinB,
+            expA: expA,
+            expB: expB,
+            scores: scores,
+            halfASurv: halfASurv,
+            halfAHunt: halfAHunt
+        };
+    }
+
+    function calcMatchPred(gamePreds) {
+        var pg0 = gamePreds[0].pg, pg1 = gamePreds[1].pg, pg2 = gamePreds[2].pg;
+        var pA20 = 0, pB20 = 0, pANw = 0, pBNw = 0, pASd = 0, pBSd = 0, pOT = 0;
+        var st2 = [];
+        for (var i = 0; i < 14; i++) {
+            var p0 = pg0[i];
+            if (!p0) continue;
+            var d1 = POIS_ROUND_DIFFS[i];
+            var nw1 = d1 > 0 ? 1 : (d1 < 0 ? -1 : 0);
+            for (var j = 0; j < 14; j++) {
+                var p1 = pg1[j];
+                if (!p1) continue;
+                var d2 = POIS_ROUND_DIFFS[j];
+                var nw2 = nw1 + (d2 > 0 ? 1 : (d2 < 0 ? -1 : 0));
+                var pc = p0 * p1;
+                if (nw2 === 2) pA20 += pc;
+                else if (nw2 === -2) pB20 += pc;
+                else st2.push({ sd: d1 + d2, nw: nw2, p: pc });
+            }
+        }
+        for (var s = 0; s < st2.length; s++) {
+            var st = st2[s];
+            for (var k = 0; k < 14; k++) {
+                var p2 = pg2[k];
+                if (!p2) continue;
+                var d3 = POIS_ROUND_DIFFS[k];
+                var fnw = st.nw + (d3 > 0 ? 1 : (d3 < 0 ? -1 : 0));
+                var fsd = st.sd + d3;
+                var fp = st.p * p2;
+                if (fnw > 0) pANw += fp;
+                else if (fnw < 0) pBNw += fp;
+                else if (fsd > 0) pASd += fp;
+                else if (fsd < 0) pBSd += fp;
+                else pOT += fp;
+            }
+        }
+        var pWinA = pA20 + pANw + pASd + pOT * 0.5;
+        var pWinB = pB20 + pBNw + pBSd + pOT * 0.5;
+        return {
+            pWinA: pWinA,
+            pWinB: pWinB,
+            pA20: pA20,
+            pB20: pB20,
+            pANw: pANw,
+            pBNw: pBNw,
+            pASd: pASd,
+            pBSd: pBSd,
+            pOT: pOT,
+            pReachG3: Math.max(0, 1 - pA20 - pB20)
+        };
+    }
+
+    function calcWinProbAfterG1(d1, pg1, pg2) {
+        var nw1 = d1 > 0 ? 1 : (d1 < 0 ? -1 : 0);
+        var pA = 0;
+        for (var j = 0; j < 14; j++) {
+            var p1 = pg1[j];
+            if (!p1) continue;
+            var d2 = POIS_ROUND_DIFFS[j];
+            var nw2 = nw1 + (d2 > 0 ? 1 : (d2 < 0 ? -1 : 0));
+            if (nw2 === 2) { pA += p1; continue; }
+            if (nw2 === -2) continue;
+            var sd2 = d1 + d2;
+            for (var k = 0; k < 14; k++) {
+                var p2 = pg2[k];
+                if (!p2) continue;
+                var d3 = POIS_ROUND_DIFFS[k];
+                var fnw = nw2 + (d3 > 0 ? 1 : (d3 < 0 ? -1 : 0));
+                var fsd = sd2 + d3;
+                if (fnw > 0 || (fnw === 0 && fsd > 0)) pA += p1 * p2;
+                else if (fnw === 0 && fsd === 0) pA += p1 * p2 * 0.5;
+            }
+        }
+        return pA;
+    }
+
+    function calcWinProbAfterG2(d1, d2, pg2) {
+        var nw1 = d1 > 0 ? 1 : (d1 < 0 ? -1 : 0);
+        var nw2 = nw1 + (d2 > 0 ? 1 : (d2 < 0 ? -1 : 0));
+        if (nw2 === 2) return 1;
+        if (nw2 === -2) return 0;
+        var sd2 = d1 + d2;
+        var pA = 0;
+        for (var k = 0; k < 14; k++) {
+            var p2 = pg2[k];
+            if (!p2) continue;
+            var d3 = POIS_ROUND_DIFFS[k];
+            var fnw = nw2 + (d3 > 0 ? 1 : (d3 < 0 ? -1 : 0));
+            var fsd = sd2 + d3;
+            if (fnw > 0 || (fnw === 0 && fsd > 0)) pA += p2;
+            else if (fnw === 0 && fsd === 0) pA += p2 * 0.5;
+        }
+        return pA;
+    }
+
+    function pickMatchColors(cA, cB) {
+        var colA = strokeColor(cA);
+        var colB = strokeColor(cB);
+        var ra = hex2rgb(colA), rb = hex2rgb(colB);
+        var dist = Math.sqrt(Math.pow(ra[0] - rb[0], 2) + Math.pow(ra[1] - rb[1], 2) + Math.pow(ra[2] - rb[2], 2));
+        if (dist < 95) colB = (Math.abs(ra[2] - 246) > 80) ? '#2563eb' : '#ea580c';
+        return { a: colA, b: colB };
+    }
+
+    function buildWpTrackSvg(nodes, colA, colB, nameA, nameB) {
+        var W = 1120, H = 126, X0 = 96, X1 = W - 44, Y0 = 24, Y1 = 88;
+        var PX0 = X0 + 38, PX1 = X1 - 28;
+        var n = nodes.length;
+        var pts = [];
+        for (var i = 0; i < n; i++) {
+            var x = n === 1 ? (PX0 + PX1) / 2 : (PX0 + (PX1 - PX0) * (i / (n - 1)));
+            var y = Y1 - (Y1 - Y0) * nodes[i].pA;
+            pts.push({ x: x, y: y, pA: nodes[i].pA, lbl: nodes[i].lbl, sub: nodes[i].sub });
+        }
+        var midY = (Y0 + Y1) / 2;
+        var out = [];
+        out.push('<rect x="' + X0 + '" y="' + Y0 + '" width="' + (X1 - X0) + '" height="' + (midY - Y0) + '" fill="' + colA + '" opacity="0.06"></rect>');
+        out.push('<rect x="' + X0 + '" y="' + midY + '" width="' + (X1 - X0) + '" height="' + (Y1 - midY) + '" fill="' + colB + '" opacity="0.06"></rect>');
+        out.push('<line x1="' + X0 + '" y1="' + Y0 + '" x2="' + X1 + '" y2="' + Y0 + '" stroke="#e2e8f0" stroke-width="1"></line>');
+        out.push('<line x1="' + X0 + '" y1="' + midY + '" x2="' + X1 + '" y2="' + midY + '" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="5 5"></line>');
+        out.push('<line x1="' + X0 + '" y1="' + Y1 + '" x2="' + X1 + '" y2="' + Y1 + '" stroke="#e2e8f0" stroke-width="1"></line>');
+
+        out.push('<text x="' + (X0 - 10) + '" y="' + (Y0 + 4) + '" text-anchor="end" font-size="11.5" font-weight="800" fill="' + colA + '">' + esc(nameA) + ' 100%</text>');
+        out.push('<text x="' + (X0 - 10) + '" y="' + (midY + 4) + '" text-anchor="end" font-size="11" font-weight="700" fill="#64748b">50%</text>');
+        out.push('<text x="' + (X0 - 10) + '" y="' + (Y1 + 4) + '" text-anchor="end" font-size="11.5" font-weight="800" fill="' + colB + '">' + esc(nameB) + ' 100%</text>');
+
+        if (pts.length > 1) {
+            var poly = pts.map(function (pt) { return pt.x.toFixed(1) + ',' + pt.y.toFixed(1); }).join(' ');
+            out.push('<polyline fill="none" stroke="#4f46e5" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" points="' + poly + '"></polyline>');
+        }
+        for (var j = 0; j < pts.length; j++) {
+            var pt = pts[j];
+            var dotCol = pt.pA >= 0.5 ? colA : colB;
+            var pctTxt = (pt.pA * 100).toFixed(1) + '%';
+            var labelY = pt.y <= Y0 + 16 ? (pt.y + 18) : (pt.y - 10);
+            out.push('<circle cx="' + pt.x.toFixed(1) + '" cy="' + pt.y.toFixed(1) + '" r="5.5" fill="#fff" stroke="' + dotCol + '" stroke-width="2.8"></circle>');
+            out.push('<text x="' + pt.x.toFixed(1) + '" y="' + labelY.toFixed(1) + '" text-anchor="middle" font-size="12" font-weight="800" fill="' + dotCol + '">' + pctTxt + '</text>');
+            out.push('<text x="' + pt.x.toFixed(1) + '" y="' + (Y1 + 17) + '" text-anchor="middle" font-size="11.5" font-weight="800" fill="#334155">' + esc(pt.lbl) + '</text>');
+            if (pt.sub) {
+                out.push('<text x="' + pt.x.toFixed(1) + '" y="' + (Y1 + 32) + '" text-anchor="middle" font-size="10.5" font-weight="600" fill="#64748b">' + esc(pt.sub) + '</text>');
+            }
+        }
+        return '<svg class="mv-track-svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet">' + out.join('') + '</svg>';
+    }
+
+    function halfHunterDist(gp, isAHunt) {
+        var hp = isAHunt ? gp.halfAHunt.p : gp.halfASurv.p;
+        if (isAHunt) {
+            return [
+                { h: 5, s: 0, tag: '4抓', p: hp[4] },
+                { h: 3, s: 1, tag: '3抓', p: hp[3] },
+                { h: 2, s: 2, tag: '平',  p: hp[2] },
+                { h: 1, s: 3, tag: '3跑', p: hp[1] },
+                { h: 0, s: 5, tag: '4跑', p: hp[0] }
+            ];
+        }
+        return [
+            { h: 5, s: 0, tag: '4抓', p: hp[0] },
+            { h: 3, s: 1, tag: '3抓', p: hp[1] },
+            { h: 2, s: 2, tag: '平',  p: hp[2] },
+            { h: 1, s: 3, tag: '3跑', p: hp[3] },
+            { h: 0, s: 5, tag: '4跑', p: hp[4] }
+        ];
+    }
+
+    function buildHalfCardHtml(halfLbl, hName, sName, hCol, sCol, expH, expS, dist, actH, actS) {
+        var maxP = 0.01;
+        for (var i = 0; i < dist.length; i++) if (dist[i].p > maxP) maxP = dist[i].p;
+        var hasAct = (actH != null && actS != null);
+        var actBadge = hasAct ? ('<span class="mv-half-act">实际 ' + actH + ':' + actS + '</span>') : '';
+        var rows = '';
+        for (var j = 0; j < dist.length; j++) {
+            var d = dist[j];
+            var isAct = hasAct && d.h === actH && d.s === actS;
+            var fillCol = d.h > d.s ? hCol : (d.h < d.s ? sCol : '#94a3b8');
+            var wPct = Math.min(100, (d.p / maxP) * 100);
+            rows += '<div class="mv-dist-row' + (isAct ? ' actual' : '') + '">' +
+                '<span class="mv-dist-sc">' + (isAct ? '★' : '') + d.h + ':' + d.s + '<small>' + d.tag + '</small></span>' +
+                '<div class="mv-dist-track"><div class="mv-dist-fill" style="width:' + wPct.toFixed(1) + '%;background:' + fillCol + '"></div></div>' +
+                '<span class="mv-dist-pct">' + (d.p * 100).toFixed(1) + '%</span></div>';
+        }
+        return '<div class="mv-half-card">' +
+            '<div class="mv-half-head">' +
+                '<span class="mv-half-title">' + esc(halfLbl) + ' · <span style="color:' + hCol + '">' + esc(hName) + '屠</span> vs <span style="color:' + sCol + '">' + esc(sName) + '人</span></span>' +
+                '<span class="mv-half-meta">' + actBadge + '<span class="mv-half-exp">预期 ' + expH.toFixed(1) + ':' + expS.toFixed(1) + '</span></span>' +
+            '</div>' +
+            '<div class="mv-dist-list">' + rows + '</div>' +
+        '</div>';
+    }
+
+    function renderMatchViz(season) {
+        var toolsEl = document.getElementById('mv-tools');
+        var bodyEl = document.getElementById('mv-body');
+        if (!toolsEl || !bodyEl) return;
+
+        var hasCur = S.step > 0 && S.step <= season.matches.length;
+        var hasNext = S.step < season.matches.length;
+        var view = S.matchView;
+        if (view === 'cur' && !hasCur) view = 'next';
+        if (view === 'next' && !hasNext) view = 'cur';
+
+        var matchIdx = (view === 'cur') ? (S.step - 1) : S.step;
+        var m = season.matches[matchIdx];
+        if (!m) {
+            toolsEl.innerHTML = '';
+            bodyEl.innerHTML = '<div class="mv-note">暂无可展示的对局数据。</div>';
+            return;
+        }
+
+        var isPreview = (view === 'next') || !m.fin;
+        var modeBadgeTxt = S.mode === 'rolling'
+            ? '赛前冷启动预测'
+            : (S.mode === 'prior' ? '赛前上届先验预测' : '全季实力参考');
+
+        var toolsHtml = '';
+        if (hasCur) {
+            toolsHtml += '<button type="button" class="pill-btn' + (view === 'cur' ? ' active' : '') + '" data-mv="cur">本场复盘 · 第 ' + S.step + ' 场</button>';
+        }
+        if (hasNext) {
+            toolsHtml += '<button type="button" class="pill-btn' + (view === 'next' ? ' active' : '') + '" data-mv="next">' +
+                (S.step === 0 ? '首场前瞻 · 第 1 场' : ('下场前瞻 · 第 ' + (S.step + 1) + ' 场')) + '</button>';
+        }
+        toolsHtml += '<span class="mv-mode-tag">' + esc(modeBadgeTxt) + '</span>';
+        toolsEl.innerHTML = toolsHtml;
+
+        var teamA = season.teams[m.a];
+        var teamB = season.teams[m.b];
+        var cols = pickMatchColors(teamA.color, teamB.color);
+
+        // 赛前积分榜与泊松统计（严格使用本场之前的数据，全季模式除外）
+        var preStand = standingsAt(season, matchIdx);
+        var preRanked = rankStandingOrder(preStand);
+        var prePos = {};
+        for (var rp = 0; rp < preRanked.length; rp++) prePos[preRanked[rp].idx] = rp + 1;
+        var stA = preStand[m.a], stB = preStand[m.b];
+
+        var stats = getPreMatchStats(season, matchIdx, S.mode);
+        var statA = stats[m.a], statB = stats[m.b];
+        var gPreds = [
+            calcGamePred(statA, statB, 0),
+            calcGamePred(statA, statB, 1),
+            calcGamePred(statA, statB, 2)
+        ];
+        var mPred = calcMatchPred(gPreds);
+        var pWinAPct = mPred.pWinA * 100;
+        var pWinBPct = mPred.pWinB * 100;
+
+        // 胜负判定与大场赛型识别
+        var aWon = !isPreview && m.w === 0;
+        var bWon = !isPreview && m.w === 1;
+        var hasOT = !isPreview && m.mp.some(function (x) { return x[3] === 1; });
+        var actualShape = '';
+        if (!isPreview) {
+            if (m.mw[0] === 2 && m.mw[1] === 0 && m.dr === 0) actualShape = 'a20';
+            else if (m.mw[1] === 2 && m.mw[0] === 0 && m.dr === 0) actualShape = 'b20';
+            else if (hasOT) actualShape = 'ot';
+            else if (aWon && m.mw[0] > m.mw[1]) actualShape = 'aNw';
+            else if (bWon && m.mw[1] > m.mw[0]) actualShape = 'bNw';
+            else if (aWon) actualShape = 'aSd';
+            else actualShape = 'bSd';
+        }
+
+        var verdictHtml = '';
+        if (isPreview) {
+            var fav = pWinAPct >= pWinBPct ? teamA.name : teamB.name;
+            var favP = Math.max(pWinAPct, pWinBPct);
+            verdictHtml = '<span class="mv-verdict preview">🔮 赛前看好 ' + esc(fav) + '（' + favP.toFixed(1) + '%） · 打满 BO3 概率 ' + (mPred.pReachG3 * 100).toFixed(1) + '%</span>';
+        } else {
+            var winPreP = aWon ? pWinAPct : pWinBPct;
+            var winName = aWon ? teamA.name : teamB.name;
+            if (winPreP >= 55) {
+                verdictHtml = '<span class="mv-verdict ok">✓ 符合预期 · ' + esc(winName) + ' 赛前胜率 ' + winPreP.toFixed(1) + '%</span>';
+            } else if (winPreP <= 45) {
+                verdictHtml = '<span class="mv-verdict upset">⚡ 爆冷逆袭 · ' + esc(winName) + ' 赛前胜率仅 ' + winPreP.toFixed(1) + '%</span>';
+            } else {
+                verdictHtml = '<span class="mv-verdict even">⚖ 势均力敌 · ' + esc(winName) + ' 赛前胜率 ' + winPreP.toFixed(1) + '%</span>';
+            }
+        }
+
+        var shapeList = [
+            { k: 'a20', label: teamA.name + ' 2:0', p: mPred.pA20 },
+            { k: 'aNw', label: teamA.name + ' 2:1/1:0', p: mPred.pANw },
+            { k: 'aSd', label: teamA.name + ' 小分胜', p: mPred.pASd },
+            { k: 'bSd', label: teamB.name + ' 小分胜', p: mPred.pBSd },
+            { k: 'bNw', label: teamB.name + ' 2:1/1:0', p: mPred.pBNw },
+            { k: 'b20', label: teamB.name + ' 2:0', p: mPred.pB20 },
+            { k: 'ot',  label: '加赛决胜', p: mPred.pOT }
+        ];
+        var shapesHtml = '';
+        for (var si = 0; si < shapeList.length; si++) {
+            var sh = shapeList[si];
+            if (sh.p < 0.01 && sh.k !== actualShape) continue;
+            var hitCls = sh.k === actualShape ? ' hit' : '';
+            shapesHtml += '<span class="mv-shape-chip' + hitCls + '">' + (hitCls ? '★ ' : '') + esc(sh.label) + ' ' + (sh.p * 100).toFixed(1) + '%</span>';
+        }
+
+        var scoreCenterHtml = isPreview
+            ? '<div class="mv-score-big"><span class="dim">VS</span></div><div class="mv-score-sub">尚未开赛 · 赛前推演</div>'
+            : '<div class="mv-score-big">' +
+                '<span style="color:' + (aWon ? cols.a : '#64748b') + '">' + m.mw[0] + '</span>' +
+                '<span class="dim"> : </span>' +
+                '<span style="color:' + (bWon ? cols.b : '#64748b') + '">' + m.mw[1] + '</span></div>' +
+              '<div class="mv-score-sub">' + (m.dr > 0 ? ('平局 ' + m.dr + ' 局') : '无平局') + (hasOT ? ' · 加赛决胜' : '') + '</div>';
+
+        var html = '<div class="mv-hero">' +
+            '<div class="mv-scoreboard">' +
+                '<div class="mv-team">' +
+                    '<span class="mv-team-dot" style="' + dotStyle(teamA.color) + '"></span>' +
+                    '<div><div class="mv-team-name">' + esc(teamA.name) + (aWon ? '<span class="mv-win-tag">胜者</span>' : '') + '</div>' +
+                    '<div class="mv-team-sub">赛前 #' + prePos[m.a] + ' · ' + stA.w + '胜-' + stA.l + '负（净胜 ' + (stA.nw >= 0 ? '+' : '') + stA.nw + '）</div></div>' +
+                '</div>' +
+                '<div class="mv-center">' +
+                    '<div class="mv-meta">第 ' + m.no + ' 场 · 第 ' + m.md + ' 比赛日 · ' + esc(m.d) + ' ' + esc(m.t || '') + '</div>' +
+                    scoreCenterHtml +
+                '</div>' +
+                '<div class="mv-team right">' +
+                    '<span class="mv-team-dot" style="' + dotStyle(teamB.color) + '"></span>' +
+                    '<div><div class="mv-team-name">' + (bWon ? '<span class="mv-win-tag">胜者</span>' : '') + esc(teamB.name) + '</div>' +
+                    '<div class="mv-team-sub">赛前 #' + prePos[m.b] + ' · ' + stB.w + '胜-' + stB.l + '负（净胜 ' + (stB.nw >= 0 ? '+' : '') + stB.nw + '）</div></div>' +
+                '</div>' +
+            '</div>' +
+            '<div class="mv-wp-head">' +
+                '<span style="color:' + cols.a + '">' + esc(teamA.name) + ' 赛前胜率 ' + pWinAPct.toFixed(1) + '%</span>' +
+                '<span style="color:#64748b;font-size:0.86em">泊松 BO3 胜率预测</span>' +
+                '<span style="color:' + cols.b + '">' + esc(teamB.name) + ' 赛前胜率 ' + pWinBPct.toFixed(1) + '%</span>' +
+            '</div>' +
+            '<div class="mv-wp-bar">' +
+                '<div class="mv-wp-seg" style="width:' + pWinAPct.toFixed(2) + '%;background:' + cols.a + '">' + (pWinAPct >= 14 ? (pWinAPct.toFixed(1) + '%') : '') + '</div>' +
+                '<div class="mv-wp-seg" style="width:' + pWinBPct.toFixed(2) + '%;background:' + cols.b + '">' + (pWinBPct >= 14 ? (pWinBPct.toFixed(1) + '%') : '') + '</div>' +
+            '</div>' +
+            '<div class="mv-wp-foot">' + verdictHtml + '<div class="mv-shapes">' + shapesHtml + '</div></div>' +
+        '</div>';
+
+        // 本场逐局胜率走势（仅已完赛对局展示）
+        if (!isPreview && m.mp && m.mp.length >= 1) {
+            var wpNodes = [{ lbl: '赛前', sub: '0 : 0', pA: mPred.pWinA }];
+            var mpByRound = {};
+            for (var mpi = 0; mpi < m.mp.length; mpi++) mpByRound[m.mp[mpi][0]] = m.mp[mpi];
+            var g1 = mpByRound[1], g2 = mpByRound[2], g3 = mpByRound[3];
+            if (g1) {
+                wpNodes.push({
+                    lbl: 'G1 后',
+                    sub: g1[1] + ':' + g1[2],
+                    pA: calcWinProbAfterG1(g1[1] - g1[2], gPreds[1].pg, gPreds[2].pg)
+                });
+            }
+            if (g1 && g2) {
+                var afterG2 = calcWinProbAfterG2(g1[1] - g1[2], g2[1] - g2[2], gPreds[2].pg);
+                wpNodes.push({
+                    lbl: g3 ? 'G2 后' : '终场 (G2)',
+                    sub: g2[1] + ':' + g2[2],
+                    pA: g3 ? afterG2 : (aWon ? 1 : 0)
+                });
+            }
+            if (g3) {
+                if (hasOT) {
+                    wpNodes.push({ lbl: 'G3 后', sub: g3[1] + ':' + g3[2] + ' 进加赛', pA: 0.5 });
+                    var otMap = m.mp[m.mp.length - 1];
+                    wpNodes.push({ lbl: '加赛终场', sub: otMap[1] + ':' + otMap[2], pA: aWon ? 1 : 0 });
+                } else {
+                    wpNodes.push({ lbl: '终场 (G3)', sub: g3[1] + ':' + g3[2], pA: aWon ? 1 : 0 });
+                }
+            }
+            html += '<div class="mv-track-box">' +
+                '<div class="mv-track-title"><span>📉 本场逐局条件胜率演变（以 ' + esc(teamA.name) + ' 视角）</span>' +
+                '<span style="font-weight:600;color:#64748b">每一小局结束后按剩余小局泊松分布精确更新</span></div>' +
+                buildWpTrackSvg(wpNodes, cols.a, cols.b, teamA.name, teamB.name) +
+            '</div>';
+        }
+
+        // 逐小局卡片（BO1 / BO2 / BO3 + 可选加赛）
+        var mpMap = {};
+        var otList = [];
+        if (!isPreview && m.mp) {
+            for (var k = 0; k < m.mp.length; k++) {
+                if (m.mp[k][3]) otList.push(m.mp[k]);
+                else mpMap[m.mp[k][0]] = m.mp[k];
+            }
+        }
+        var hfByRound = {};
+        if (!isPreview && m.hf) {
+            for (var hfi = 0; hfi < m.hf.length; hfi++) {
+                var hf = m.hf[hfi];
+                if (!hfByRound[hf[0]]) hfByRound[hf[0]] = [];
+                hfByRound[hf[0]].push(hf);
+            }
+        }
+
+        var cards = [
+            { rno: 1, title: '第 1 局 · BO1', pred: gPreds[0], actual: mpMap[1] || null, ot: false },
+            { rno: 2, title: '第 2 局 · BO2', pred: gPreds[1], actual: mpMap[2] || null, ot: false },
+            { rno: 3, title: '第 3 局 · BO3', pred: gPreds[2], actual: mpMap[3] || null, ot: false }
+        ];
+        for (var oti = 0; oti < otList.length; oti++) {
+            cards.push({
+                rno: otList[oti][0],
+                title: otList.length > 1 ? ('加赛 ' + (oti + 1) + ' · OT') : '加赛 · OT',
+                pred: gPreds[2],
+                actual: otList[oti],
+                ot: true
+            });
+        }
+
+        html += '<div class="mv-games-grid' + (cards.length >= 4 ? ' cols-4' : '') + '">';
+        for (var ci = 0; ci < cards.length; ci++) {
+            var cd = cards[ci];
+            var gp = cd.pred;
+            var act = cd.actual;
+            var unplayed = !isPreview && !act;
+
+            var tagCls = 'muted', tagTxt = '赛前预测';
+            var actOutcome = '';
+            if (act) {
+                if (act[1] > act[2]) { tagCls = 'win-a'; tagTxt = teamA.name + ' 胜'; actOutcome = 'a'; }
+                else if (act[2] > act[1]) { tagCls = 'win-b'; tagTxt = teamB.name + ' 胜'; actOutcome = 'b'; }
+                else { tagCls = cd.ot ? 'ot' : 'draw'; tagTxt = cd.ot ? '加赛平局' : '平局'; actOutcome = 'd'; }
+            } else if (unplayed) {
+                tagCls = 'muted';
+                tagTxt = '未进行 (2:0结束)';
+            }
+
+            var wA = gp.pWinA * 100, wD = gp.pDraw * 100, wB = gp.pWinB * 100;
+            var actualScoreHtml = act
+                ? ('<div class="mv-g-actual"><span class="lbl">实际</span>' +
+                    '<span style="color:' + (act[1] > act[2] ? cols.a : '#334155') + '">' + act[1] + '</span>' +
+                    ' : ' +
+                    '<span style="color:' + (act[2] > act[1] ? cols.b : '#334155') + '">' + act[2] + '</span></div>')
+                : ('<div class="mv-g-actual" style="color:#94a3b8"><span class="lbl">' + (unplayed ? '未打' : '待赛') + '</span>— : —</div>');
+
+            var actMapProb = null;
+            if (act) {
+                var actObj = gp.scores.find(function (x) { return x.a === act[1] && x.b === act[2]; });
+                if (actObj) actMapProb = actObj.p * 100;
+            }
+            var expSub = '赛前预期 ' + gp.expA.toFixed(2) + ' : ' + gp.expB.toFixed(2) +
+                (actMapProb != null ? ('<div class="mv-g-sc-prob">该局比分赛前 ' + actMapProb.toFixed(1) + '%</div>') : '') +
+                (cd.ot ? '<div style="font-size:0.86em;color:#92400e">(按BO3模型)</div>' : '');
+
+            // 上/下半局分开展示 5 档精确比分预测分布（5:0 / 3:1 / 2:2 / 1:3 / 0:5）与实际比分
+            var halvesHtml = '<div class="mv-halves">';
+            var rHalves = hfByRound[cd.rno] || [];
+            if (rHalves.length > 0) {
+                for (var hi2 = 0; hi2 < rHalves.length; hi2++) {
+                    var he = rHalves[hi2]; // [rno, hIdx, sIdx, c1, c2]
+                    var isAHunt = (he[1] === m.a);
+                    var hName = season.teams[he[1]].name;
+                    var sName = season.teams[he[2]].name;
+                    var hCol = isAHunt ? cols.a : cols.b;
+                    var sCol = isAHunt ? cols.b : cols.a;
+                    var expH = isAHunt ? gp.halfAHunt.expA : gp.halfASurv.expB;
+                    var expS = isAHunt ? gp.halfAHunt.expB : gp.halfASurv.expA;
+                    var halfLbl = hi2 === 0 ? '上半局' : (hi2 === 1 ? '下半局' : ('第' + (hi2 + 1) + '半局'));
+                    halvesHtml += buildHalfCardHtml(halfLbl, hName, sName, hCol, sCol, expH, expS, halfHunterDist(gp, isAHunt), he[3], he[4]);
+                }
+            } else {
+                // 未开赛 / 未进行时按双方互换监管-求生展示两个半局的 5 档预测分布
+                halvesHtml += buildHalfCardHtml('半局①', teamA.name, teamB.name, cols.a, cols.b, gp.halfAHunt.expA, gp.halfAHunt.expB, halfHunterDist(gp, true), null, null);
+                halvesHtml += buildHalfCardHtml('半局②', teamB.name, teamA.name, cols.b, cols.a, gp.halfASurv.expB, gp.halfASurv.expA, halfHunterDist(gp, false), null, null);
+            }
+            halvesHtml += '</div>';
+
+            html += '<div class="mv-game-card' + (unplayed ? ' unplayed' : '') + (cd.ot ? ' ot' : '') + '">' +
+                '<div class="mv-g-head"><span class="mv-g-title">' + esc(cd.title) + '</span>' +
+                '<span class="mv-g-tag ' + tagCls + '">' + esc(tagTxt) + '</span></div>' +
+                '<div class="mv-g-score-row">' + actualScoreHtml + '<div class="mv-g-exp">' + expSub + '</div></div>' +
+                '<div>' +
+                    '<div class="mv-wdl-bar">' +
+                        '<div class="mv-wdl-seg" style="width:' + wA.toFixed(2) + '%;background:' + cols.a + '">' + (wA >= 19 ? (wA.toFixed(0) + '%') : '') + '</div>' +
+                        '<div class="mv-wdl-seg draw" style="width:' + wD.toFixed(2) + '%">' + (wD >= 18 ? (wD.toFixed(0) + '%') : '') + '</div>' +
+                        '<div class="mv-wdl-seg" style="width:' + wB.toFixed(2) + '%;background:' + cols.b + '">' + (wB >= 19 ? (wB.toFixed(0) + '%') : '') + '</div>' +
+                    '</div>' +
+                    '<div class="mv-wdl-labels">' +
+                        '<span class="' + (actOutcome === 'a' ? 'hit' : '') + '">' + (actOutcome === 'a' ? '✓ ' : '') + esc(teamA.name) + ' ' + wA.toFixed(1) + '%</span>' +
+                        '<span class="' + (actOutcome === 'd' ? 'hit' : '') + '">' + (actOutcome === 'd' ? '✓ ' : '') + '平 ' + wD.toFixed(1) + '%</span>' +
+                        '<span class="' + (actOutcome === 'b' ? 'hit' : '') + '">' + (actOutcome === 'b' ? '✓ ' : '') + esc(teamB.name) + ' ' + wB.toFixed(1) + '%</span>' +
+                    '</div>' +
+                '</div>' +
+                halvesHtml +
+            '</div>';
+        }
+        html += '</div>';
+
+        html += '<div class="mv-note">说明：单局与大场预测严格采用与 C++ 引擎完全一致的泊松 BO3 分布（<code>getProb → simRound → simBo3</code>）；在「实时滚动」与「上届先验」模式下仅使用本场开打前的历史半场数据（零后见之明），可直观对比赛前预测与实际比分。</div>';
+
+        bodyEl.innerHTML = html;
     }
 
     function computeFull36Stats(season, upTo) {
@@ -2863,6 +3920,16 @@
     });
 
     // 队伍统计表视图切换 & 排序
+    document.getElementById('mv-tools').addEventListener('click', function (ev) {
+        var btn = ev.target.closest('button[data-mv]');
+        if (!btn) return;
+        var mv = btn.getAttribute('data-mv');
+        if (mv === 'cur' || mv === 'next') {
+            S.matchView = mv;
+            var season = curSeason();
+            if (season) renderMatchViz(season);
+        }
+    });
     document.querySelector('.stat-view-toggle').addEventListener('click', function (ev) {
         var btn = ev.target.closest('.stat-view-btn');
         if (!btn) return;
@@ -2903,6 +3970,7 @@
         setMode: function (m) { S.mode = m; if (S.modal) closeModal(); renderAll(); },
         setMetric: function (met) { S.metric = met; renderAll(); },
         setGroupSort: function (gs) { S.groupSort = gs; renderAll(); },
+        setMatchView: function (mv) { S.matchView = mv; renderAll(); },
         openModal: openModal,
         closeModal: closeModal,
         getCurrentSeason: curSeason

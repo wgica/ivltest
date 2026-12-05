@@ -459,6 +459,12 @@ function buildOneSeason(season, { simCount, condSprint, condSamples, threads }) 
     condSprint: cppJson.condSprint,
     prevSeasonTitle: prevSeason ? prevSeason.shortTitle : null,
     priorMatched,
+    priors: teamPriors.map((p) => [
+      +p.pSAll.toFixed(4),
+      +p.pHAll.toFixed(4),
+      ...p.pSR.map((v) => +v.toFixed(4)),
+      ...p.pHR.map((v) => +v.toFixed(4)),
+    ]),
     teams,
     matches: compactMatches,
     modes: cppJson.modes,

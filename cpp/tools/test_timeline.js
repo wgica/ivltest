@@ -319,7 +319,8 @@ if (scriptMatch) {
       'delta-toggle-input', 'summary-kpis', 'match-banner', 'metric-tabs', 'tab-playoff',
       'spoiler-toggle', 'traj-svg', 'team-legend', 'sort-exp-btn', 'sort-cur-btn',
       'group-legend', 'group-thead', 'group-tbody', 'reach-note', 'sprint-action-box',
-      'sprint-banner', 'rank-thead', 'rank-tbody', 'stats-title', 'stats-table',
+      'sprint-banner', 'rank-thead', 'rank-tbody', 'mv-title', 'mv-tools', 'mv-body',
+      'stats-title', 'stats-table',
       'stats-thead', 'stats-tbody', 'stats-note', 'cutline-grid', 'team-cards-grid',
       'btn-play', 'btn-start', 'btn-prev', 'btn-next', 'btn-prev-day', 'btn-next-day',
       'tl-step-label', 'tl-date-label', 'tl-slider', 'tl-ticks', 'btn-sprint', 'btn-end',
@@ -386,6 +387,7 @@ if (scriptMatch) {
         // 切步、切模式、开条件弹窗、切不同赛制赛季
         app.setStep(0);
         check('第 0 场渲染无异常且 svg 有输出', byId['traj-svg'].innerHTML.includes('<polyline') || byId['traj-svg'].innerHTML.includes('<circle'));
+        check('第 0 场对局可视化自动展示首场前瞻', byId['mv-tools'].innerHTML.includes('首场前瞻') && byId['mv-body'].innerHTML.includes('第 1 局 · BO1'));
 
         // 验证分组概率表持久化 <tr> 行池 + FLIP 排名变动动画
         const rowsBefore = byId['group-tbody'].children.slice();
@@ -396,6 +398,18 @@ if (scriptMatch) {
         const hasFlipMove = rowsAfter.some((r) => r.classList.contains('row-moving-up') || r.classList.contains('row-moving-down'));
         check('分组表行节点复用且排名变动触发 FLIP 动画', sameNodes && hasFlipMove,
           `rows=${rowsAfter.length}, sameNodes=${sameNodes}, flipTriggered=${hasFlipMove}`);
+        check('第 5 场对局可视化含上下半局分开预测与胜率走势 SVG',
+          byId['mv-body'].innerHTML.includes('mv-track-svg') &&
+          byId['mv-body'].innerHTML.includes('第 1 局 · BO1') &&
+          byId['mv-body'].innerHTML.includes('上半局') &&
+          byId['mv-body'].innerHTML.includes('下半局') &&
+          byId['mv-body'].innerHTML.includes('4抓'));
+
+        app.setStep(87);
+        app.setMatchView('next');
+        check('2026-autumn 第87场切至下场前瞻 (第88场未开赛) 正常',
+          byId['mv-body'].innerHTML.includes('尚未开赛') && byId['mv-body'].innerHTML.includes('第 88 场'));
+        app.setMatchView('cur');
 
         app.setStep(78);
         app.openModal(0, 'g', 0);
