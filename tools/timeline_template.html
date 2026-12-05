@@ -1,0 +1,2642 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IVL 历届赛事实时胜率与排名动画</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Microsoft YaHei', 'PingFang SC', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 26px 24px 124px;
+            color: #222;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            color: white;
+            font-size: 2.35em;
+            margin-bottom: 8px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        .subtitle {
+            text-align: center;
+            color: rgba(255,255,255,0.92);
+            font-size: 1.05em;
+            margin-bottom: 18px;
+        }
+        /* 顶部 14 届导航与模式栏 */
+        .season-nav {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin: 0 auto 16px;
+            max-width: 1180px;
+        }
+        .season-pill {
+            padding: 7px 14px;
+            border-radius: 999px;
+            border: 1px solid rgba(255,255,255,0.42);
+            background: rgba(255,255,255,0.14);
+            color: #fff;
+            font-family: inherit;
+            font-size: 0.88em;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.16s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .season-pill:hover {
+            background: rgba(255,255,255,0.28);
+            transform: translateY(-1px);
+        }
+        .season-pill.active {
+            background: #fff;
+            color: #4f46e5;
+            border-color: #fff;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.2);
+        }
+        .season-tag {
+            font-size: 0.72em;
+            padding: 1px 6px;
+            border-radius: 999px;
+            background: rgba(255,193,7,0.92);
+            color: #1f2937;
+            font-weight: 800;
+        }
+        .season-tag.fmt6 {
+            background: rgba(255,255,255,0.24);
+            color: #fff;
+        }
+        .season-pill.active .season-tag.fmt6 {
+            background: #eef2ff;
+            color: #4f46e5;
+        }
+        .topbar-controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 12px 20px;
+            max-width: 1080px;
+            margin: 0 auto 24px;
+            padding: 10px 20px;
+            background: rgba(255,255,255,0.16);
+            border: 1px solid rgba(255,255,255,0.42);
+            border-radius: 999px;
+            color: white;
+            font-size: 0.92em;
+        }
+        .mode-seg {
+            display: inline-flex;
+            background: rgba(0,0,0,0.18);
+            border-radius: 999px;
+            padding: 3px;
+            gap: 3px;
+        }
+        .mode-btn {
+            border: none;
+            background: transparent;
+            color: rgba(255,255,255,0.88);
+            font-family: inherit;
+            font-size: 0.92em;
+            font-weight: 700;
+            padding: 6px 14px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.16s ease;
+        }
+        .mode-btn.active {
+            background: #fff;
+            color: #4f46e5;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+        }
+        .mode-desc {
+            opacity: 0.92;
+            font-size: 0.88em;
+        }
+        .delta-switch {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            font-weight: 700;
+            user-select: none;
+        }
+        .delta-switch input {
+            position: absolute;
+            width: 0;
+            height: 0;
+            opacity: 0;
+        }
+        .delta-switch-track {
+            position: relative;
+            flex: none;
+            width: 42px;
+            height: 22px;
+            border-radius: 999px;
+            background: rgba(255,255,255,0.35);
+            transition: background 0.2s ease;
+        }
+        .delta-switch-track::after {
+            content: "";
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: white;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.35);
+            transition: transform 0.2s ease;
+        }
+        .delta-switch input:checked + .delta-switch-track {
+            background: #4CAF50;
+        }
+        .delta-switch input:checked + .delta-switch-track::after {
+            transform: translateX(20px);
+        }
+        .delta-switch.dark .delta-switch-track {
+            background: #cbd5e1;
+        }
+        .delta-switch.dark input:checked + .delta-switch-track {
+            background: #4CAF50;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+            padding: 26px 30px;
+            margin-bottom: 24px;
+        }
+        .card-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px 16px;
+            margin-bottom: 16px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+        .card-head h2 {
+            color: #333;
+            font-size: 1.4em;
+            margin: 0;
+            padding: 0;
+            border: none;
+        }
+        .card-tools {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+        h2 {
+            color: #333;
+            font-size: 1.4em;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+
+        /* 摘要卡 + 当前对局横幅 */
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 16px;
+        }
+        .summary-card {
+            background: #f8f9fa;
+            color: #333;
+            padding: 16px 18px;
+            border-radius: 10px;
+            text-align: center;
+            border: 1px solid #e0e0e0;
+        }
+        .summary-card h3 {
+            font-size: 0.96em;
+            margin-bottom: 8px;
+            color: #64748b;
+        }
+        .summary-card .value {
+            font-size: 2.0em;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            color: #1e293b;
+        }
+        .summary-card .cap {
+            margin-top: 4px;
+            font-size: 0.82em;
+            color: #64748b;
+        }
+        .match-banner {
+            margin-top: 16px;
+            padding: 14px 18px;
+            border-radius: 10px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px 20px;
+        }
+        .match-vs {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.05em;
+            font-weight: 700;
+        }
+        .match-meta-tag {
+            font-size: 0.82em;
+            padding: 3px 10px;
+            border-radius: 999px;
+            background: #eef2ff;
+            color: #4f46e5;
+            font-weight: 700;
+        }
+        .team-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            background: #fff;
+        }
+        .team-pill.win {
+            border-color: #86efac;
+            background: #f0fdf4;
+            color: #166534;
+        }
+        .team-pill.lose {
+            border-color: #fecaca;
+            background: #fef2f2;
+            color: #991b1b;
+        }
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+            flex: none;
+            border: 1px solid rgba(0,0,0,0.16);
+        }
+        .score-main {
+            font-size: 1.25em;
+            font-weight: 900;
+            color: #1e293b;
+            font-variant-numeric: tabular-nums;
+        }
+        .map-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+        }
+        .map-chip {
+            font-size: 0.8em;
+            padding: 3px 8px;
+            border-radius: 6px;
+            background: #fff;
+            border: 1px solid #dbe2ea;
+            color: #475569;
+            font-variant-numeric: tabular-nums;
+        }
+        .map-chip.ot {
+            border-color: #fcd34d;
+            background: #fffbeb;
+            color: #92400e;
+            font-weight: 700;
+        }
+        .swing-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+            font-size: 0.84em;
+        }
+        .swing-chip {
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+        .swing-chip.up { background: #e6f6ea; color: #1b8f3a; }
+        .swing-chip.down { background: #fdeaea; color: #c62828; }
+
+        /* 实时概率走势图 */
+        .metric-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .pill-btn {
+            padding: 6px 13px;
+            border: 1px solid #cfd8e3;
+            border-radius: 999px;
+            background: #f2f5f9;
+            color: #4a5568;
+            font-family: inherit;
+            font-size: 0.86em;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .pill-btn:hover {
+            border-color: #667eea;
+            color: #4f46e5;
+        }
+        .pill-btn.active {
+            background: linear-gradient(135deg, #667eea, #4f46e5);
+            border-color: #4f46e5;
+            color: white;
+        }
+        .chart-wrap {
+            position: relative;
+            width: 100%;
+            user-select: none;
+        }
+        #traj-svg {
+            width: 100%;
+            height: 420px;
+            display: block;
+            cursor: crosshair;
+            touch-action: pan-y;
+        }
+        .tchip-val {
+            display: none;
+            font-size: 0.9em;
+            opacity: 0.82;
+            font-variant-numeric: tabular-nums;
+        }
+        .season-nav::-webkit-scrollbar,
+        .metric-tabs::-webkit-scrollbar {
+            display: none;
+        }
+        .team-legend {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px 8px;
+            margin-top: 12px;
+        }
+        .tchip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            border: 1px solid #dbe2ea;
+            background: #fff;
+            font-family: inherit;
+            font-size: 0.82em;
+            font-weight: 700;
+            color: #334155;
+            cursor: pointer;
+            transition: all 0.14s ease;
+        }
+        .tchip:hover {
+            border-color: #667eea;
+            transform: translateY(-1px);
+        }
+        .tchip.pinned {
+            background: #1e293b;
+            border-color: #1e293b;
+            color: #fff;
+        }
+        .tchip.dim {
+            opacity: 0.42;
+        }
+        .chart-hint {
+            margin-top: 8px;
+            font-size: 0.82em;
+            color: #64748b;
+        }
+
+        /* 图例与表格 —— 直接继承 ivl_prediction_report_1B.html */
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px 20px;
+            margin-bottom: 18px;
+            padding: 13px 16px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.92em;
+        }
+        .legend-color {
+            width: 22px;
+            height: 22px;
+            border-radius: 4px;
+        }
+        .prob-scroll {
+            overflow: visible;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9em;
+            table-layout: fixed;
+        }
+        th, td {
+            padding: 9px 6px;
+            text-align: center;
+            border: 4px solid white;
+        }
+        th {
+            color: white;
+            font-weight: 700;
+            font-size: 1.05em;
+            position: sticky;
+            top: 0;
+            padding: 13px 6px;
+            z-index: 10;
+            border-radius: 6px;
+        }
+        td {
+            background: #f8f9fa;
+            border-radius: 6px;
+        }
+        tr:hover td:not(.impossible-cell):not(.stat-cell) {
+            background-color: #f1f5f9;
+        }
+        table.group-table th.th-team {
+            width: 17%;
+            background: #333;
+        }
+        table.group-table th.th-rec {
+            width: 13%;
+            background: #475569;
+        }
+        table.group-table th.th-avg {
+            width: 10%;
+            background: #333;
+        }
+        table.rank-table th, table.rank-table td {
+            width: 9.09%;
+        }
+        table.rank-table th:first-child {
+            width: 12%;
+            background: #333;
+            color: white;
+        }
+        table.rank-table th:not(:first-child) {
+            background: #f8f9fa;
+            color: #333;
+        }
+        table.rank-table tbody tr:nth-child(1) td:first-child { background: linear-gradient(90deg, #FFD700, #FFA500); color: #333; }
+        table.rank-table tbody tr:nth-child(2) td:first-child { background: linear-gradient(90deg, #C0C0C0, #A8A8A8); color: #333; }
+        table.rank-table tbody tr:nth-child(3) td:first-child { background: linear-gradient(90deg, #CD7F32, #DAA520); color: #333; }
+        table.rank-table tbody tr:nth-child(4) td:first-child { background: linear-gradient(90deg, #90EE90, #98FB98); color: #333; }
+        table.rank-table tbody tr:nth-child(5) td:first-child,
+        table.rank-table tbody tr:nth-child(6) td:first-child { background: linear-gradient(90deg, #87CEEB, #B0E0E6); color: #333; }
+        table.rank-table tbody tr:nth-child(7) td:first-child,
+        table.rank-table tbody tr:nth-child(8) td:first-child { background: linear-gradient(90deg, #DDA0DD, #EE82EE); color: #333; }
+        table.rank-table tbody tr:nth-child(9) td:first-child,
+        table.rank-table tbody tr:nth-child(10) td:first-child { background: linear-gradient(90deg, #F08080, #FA8072); color: #333; }
+
+        .bar-container {
+            position: relative;
+            height: 46px;
+            background: #f0f0f0;
+            border-radius: 4px;
+            overflow: hidden;
+            border: 1px solid #ddd;
+        }
+        .bar {
+            height: 100%;
+            border-radius: 2px;
+            transition: width 0.24s ease;
+        }
+        body.is-scrubbing .bar {
+            transition: none !important;
+        }
+        .bar-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #333;
+            font-weight: 800;
+            font-size: 1.38em;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            text-shadow: 1px 1px 2px rgba(255,255,255,0.92);
+            white-space: nowrap;
+        }
+        .group-winner { background: linear-gradient(90deg, #4CAF50, #8BC34A); }
+        .group-a { background: linear-gradient(90deg, #FF9800, #FFB74D); }
+        .group-b { background: linear-gradient(90deg, #2196F3, #64B5F6); }
+        .group-eliminate { background: linear-gradient(90deg, #F44336, #EF9A9A); }
+        .rank-1 { background: linear-gradient(90deg, #FFD700, #FFA500); }
+        .rank-2 { background: linear-gradient(90deg, #C0C0C0, #A8A8A8); }
+        .rank-3 { background: linear-gradient(90deg, #CD7F32, #DAA520); }
+        .rank-4 { background: linear-gradient(90deg, #90EE90, #98FB98); }
+        .rank-5-6 { background: linear-gradient(90deg, #87CEEB, #B0E0E6); }
+        .rank-7-8 { background: linear-gradient(90deg, #DDA0DD, #EE82EE); }
+        .rank-9-10 { background: linear-gradient(90deg, #F08080, #FA8072); }
+        .bar-gold { background: linear-gradient(90deg, #FFD700, #FFA500); }
+        .bar-silver { background: linear-gradient(90deg, #C0C0C0, #A8A8A8); }
+        .bar-bronze { background: linear-gradient(90deg, #CD7F32, #DAA520); }
+        .bar-green { background: linear-gradient(90deg, #90EE90, #98FB98); }
+        .bar-sky { background: linear-gradient(90deg, #87CEEB, #B0E0E6); }
+        .bar-purple { background: linear-gradient(90deg, #DDA0DD, #EE82EE); }
+        .bar-red { background: linear-gradient(90deg, #F08080, #FA8072); }
+
+        .team-name {
+            font-weight: 700;
+            font-size: 1.04em;
+            color: #333;
+        }
+        .team-cell-inner {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .pos-badge {
+            font-size: 0.78em;
+            padding: 1px 6px;
+            border-radius: 5px;
+            background: #e2e8f0;
+            color: #334155;
+            font-weight: 800;
+        }
+        .wl-badge {
+            font-size: 0.72em;
+            padding: 1px 5px;
+            border-radius: 4px;
+            font-weight: 800;
+        }
+        .wl-badge.w { background: #dcfce7; color: #166534; }
+        .wl-badge.l { background: #fee2e2; color: #991b1b; }
+        .rec-main {
+            font-weight: 800;
+            font-size: 1.05em;
+            font-variant-numeric: tabular-nums;
+            color: #1e293b;
+        }
+        .rec-sub {
+            font-size: 0.78em;
+            color: #64748b;
+            font-variant-numeric: tabular-nums;
+            margin-top: 2px;
+        }
+        .avg-rank {
+            font-weight: 700;
+            font-size: 1.2em;
+            color: #667eea;
+            font-variant-numeric: tabular-nums;
+        }
+        .prob-value {
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            font-weight: 700;
+        }
+
+        /* 差值 */
+        .delta {
+            display: none;
+            font-size: 11px;
+            line-height: 15px;
+            font-weight: 700;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            font-variant-numeric: tabular-nums;
+            padding: 0 5px;
+            border-radius: 999px;
+            white-space: nowrap;
+            background: #eceff4;
+            color: #5b6472;
+        }
+        body.show-delta .delta { display: inline-block; }
+        .delta.good { background: #e6f6ea; color: #1b8f3a; }
+        .delta.bad { background: #fdeaea; color: #c62828; }
+        .delta.flat { background: #eef0f3; color: #77808c; }
+        .delta-row {
+            display: none;
+            margin-top: 2px;
+            text-align: right;
+            line-height: 1.05;
+        }
+        body.show-delta .delta-row { display: block; }
+        body.show-delta td { padding-top: 4px; padding-bottom: 4px; }
+        body.show-delta .bar-container { height: 40px; }
+
+        /* 数学不可能 */
+        td.impossible-cell {
+            background: repeating-linear-gradient(
+                45deg,
+                rgba(0, 0, 0, 0.018),
+                rgba(0, 0, 0, 0.018) 6px,
+                rgba(0, 0, 0, 0.045) 6px,
+                rgba(0, 0, 0, 0.045) 12px
+            );
+        }
+        td.impossible-cell .bar-text,
+        .prob-value.impossible-text {
+            color: #9aa3ad;
+            font-weight: 700;
+            font-size: 1.15em;
+            letter-spacing: 0.5px;
+        }
+        .reach-note {
+            margin-top: 12px;
+            padding: 10px 14px;
+            border-radius: 8px;
+            background: #f4f6f9;
+            border-left: 4px solid #9aa3ad;
+            color: #5b6472;
+            font-size: 0.88em;
+            line-height: 1.6;
+        }
+        .reach-note.sprint {
+            background: #fffbeb;
+            border-left-color: #f59e0b;
+            color: #78350f;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px 14px;
+        }
+
+        /* 队伍平均得分表 */
+        .table-scroll { overflow-x: auto; }
+        table.stats-table th, table.stats-table td,
+        table.stats-table th.th-team, table.stats-table th.th-survivor,
+        table.stats-table th.th-hunter, table.stats-table th.th-both {
+            border-radius: 6px;
+        }
+        table.stats-table th { position: static; }
+        table.stats-table th.th-team { width: 13%; background: #333; }
+        table.stats-table th.th-survivor { background: linear-gradient(135deg, #4CAF50, #66BB6A); }
+        table.stats-table th.th-hunter { background: linear-gradient(135deg, #FF9800, #FFA726); }
+        table.stats-table th.th-both { background: linear-gradient(135deg, #2196F3, #42A5F5); }
+        table.stats-table thead tr:first-child th[colspan] { border-bottom: 4px solid white; }
+        table.stats-table th[data-sort-type] { cursor: pointer; user-select: none; }
+        table.stats-table th[data-sort-type]:hover { filter: brightness(1.12); }
+        table.stats-table th[data-sort-type]::after {
+            content: '⇅';
+            display: block;
+            font-size: 0.68em;
+            line-height: 1;
+            opacity: 0.55;
+            margin-top: 3px;
+        }
+        table.stats-table th.sorted-asc::after { content: '▲'; opacity: 0.95; }
+        table.stats-table th.sorted-desc::after { content: '▼'; opacity: 0.95; }
+        table.stats-table td.stat-team { font-weight: 700; font-size: 1.05em; color: #333; }
+        table.stats-table td.stat-cell {
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            font-weight: 600;
+            color: #333;
+            font-variant-numeric: tabular-nums;
+        }
+        body.show-delta table.stats-table td { padding-top: 9px; padding-bottom: 9px; }
+        .stats-note {
+            margin-top: 12px;
+            color: #5b6472;
+            font-size: 0.85em;
+            line-height: 1.6;
+        }
+        .stat-view-toggle {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin: 0 auto 16px;
+        }
+        .stat-view-btn {
+            padding: 8px 20px;
+            border: 1px solid #cfd8e3;
+            border-radius: 999px;
+            background: #f2f5f9;
+            color: #4a5568;
+            font-family: inherit;
+            font-size: 0.92em;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .stat-view-btn.active {
+            background: linear-gradient(135deg, #2196F3, #42A5F5);
+            border-color: #2196F3;
+            color: white;
+        }
+
+        /* 底部悬浮时间进度条 */
+        .timeline-bar {
+            position: fixed;
+            left: 16px;
+            right: 16px;
+            bottom: 14px;
+            max-width: 1368px;
+            margin: 0 auto;
+            z-index: 900;
+            background: rgba(255, 255, 255, 0.97);
+            backdrop-filter: blur(8px);
+            border-radius: 14px;
+            box-shadow: 0 10px 36px rgba(15, 23, 42, 0.28);
+            border: 1px solid rgba(102, 126, 234, 0.3);
+            padding: 12px 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .tl-btn {
+            font-family: inherit;
+            font-size: 0.86em;
+            font-weight: 700;
+            padding: 7px 11px;
+            border: 1px solid #dbe2ea;
+            border-radius: 8px;
+            background: #fff;
+            color: #334155;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.14s ease;
+        }
+        .tl-btn:hover { background: #f1f5f9; border-color: #94a3b8; }
+        .tl-btn.primary {
+            background: linear-gradient(135deg, #667eea, #4f46e5);
+            border-color: #4f46e5;
+            color: #fff;
+            min-width: 84px;
+        }
+        .tl-btn.sprint-btn {
+            background: #fffbeb;
+            border-color: #fcd34d;
+            color: #92400e;
+        }
+        .tl-slider-wrap {
+            flex: 1;
+            min-width: 220px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .tl-slider-top {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.78em;
+            color: #475569;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+        input[type=range].tl-range {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 7px;
+            border-radius: 999px;
+            background: #e2e8f0;
+            outline: none;
+            cursor: pointer;
+        }
+        input[type=range].tl-range::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #4f46e5;
+            border: 2px solid #fff;
+            box-shadow: 0 2px 6px rgba(79,70,229,0.45);
+            cursor: grab;
+        }
+        input[type=range].tl-range::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #4f46e5;
+            border: 2px solid #fff;
+            cursor: grab;
+        }
+        .tl-ticks {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.72em;
+            color: #94a3b8;
+        }
+        .tl-speed {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .tl-speed .tl-btn {
+            padding: 5px 8px;
+            font-size: 0.8em;
+        }
+        .tl-speed .tl-btn.on {
+            background: #4f46e5;
+            border-color: #4f46e5;
+            color: #fff;
+        }
+
+        /* 冲刺期条件弹窗（复用 cond.hpp 样式） */
+        .cond-clickable { cursor: pointer; position: relative; }
+        .cond-clickable .bar-container {
+            transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+        }
+        .cond-clickable:hover .bar-container {
+            border-color: #667eea;
+            box-shadow: 0 2px 10px rgba(102, 126, 234, 0.25);
+            transform: translateY(-1px);
+        }
+        .cond-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(17, 24, 39, 0.56);
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .cond-backdrop.open { display: flex; }
+        .cond-modal {
+            background: #ffffff;
+            color: #222;
+            width: 100%;
+            max-width: 680px;
+            max-height: 85vh;
+            border-radius: 14px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .cond-head {
+            padding: 16px 20px 12px;
+            border-bottom: 1px solid #eef0f4;
+            background: linear-gradient(135deg, #f8f9ff, #ffffff);
+        }
+        .cond-head-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .cond-title {
+            font-size: 1.15em;
+            font-weight: 800;
+            color: #1f2937;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+        .cond-prob-pill {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 999px;
+            background: #eef2ff;
+            color: #4f46e5;
+            font-size: 0.88em;
+            font-weight: 800;
+        }
+        .cond-prob-pill.imp { background: #f1f5f9; color: #64748b; }
+        .cond-prob-pill.lock { background: #e8f5e9; color: #2e7d32; }
+        .cond-sub { margin-top: 6px; font-size: 0.84em; color: #64748b; line-height: 1.5; }
+        .cond-close {
+            flex: none;
+            width: 32px;
+            height: 32px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            background: #fff;
+            color: #475569;
+            font-size: 18px;
+            line-height: 1;
+            cursor: pointer;
+        }
+        .cond-tabs {
+            display: flex;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            gap: 6px;
+            margin-top: 10px;
+            padding-bottom: 2px;
+        }
+        .cond-pill {
+            flex: none;
+            padding: 4px 10px;
+            border-radius: 999px;
+            border: 1px solid #dbe1ea;
+            background: #fff;
+            color: #475569;
+            font-size: 0.82em;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .cond-pill.active { background: #4f46e5; border-color: #4f46e5; color: #fff; }
+        .cond-pill.imp { opacity: 0.55; }
+        .cond-body { padding: 16px 20px 20px; overflow-y: auto; font-size: 0.92em; line-height: 1.6; }
+        .cond-sec { margin-bottom: 16px; }
+        .cond-sec:last-child { margin-bottom: 0; }
+        .cond-sec-title { font-size: 0.92em; font-weight: 800; color: #334155; margin-bottom: 8px; }
+        .cond-box { padding: 12px 14px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; color: #334155; }
+        .cond-box.lock { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+        .cond-box.imp { background: #f8fafc; border-color: #cbd5e1; color: #475569; }
+        .cond-nec-list { display: flex; flex-wrap: wrap; gap: 8px; }
+        .cond-nec-chip {
+            padding: 5px 10px; border-radius: 8px; background: #eef2ff;
+            border: 1px solid #c7d2fe; color: #3730a3; font-weight: 700; font-size: 0.88em;
+        }
+        .cond-path-card {
+            padding: 10px 12px; border-radius: 10px; border: 1px solid #e2e8f0;
+            background: #fff; margin-bottom: 8px;
+        }
+        .cond-path-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+        .cond-path-text { font-weight: 700; color: #1e293b; }
+        .cond-badge {
+            flex: none; font-size: 0.78em; font-weight: 700; padding: 2px 8px;
+            border-radius: 999px; white-space: nowrap;
+        }
+        .cond-badge.sure { background: #dcfce7; color: #166534; }
+        .cond-badge.near { background: #fef3c7; color: #92400e; }
+        .cond-badge.doom { background: #fee2e2; color: #991b1b; }
+        .cond-path-meta { margin-top: 4px; font-size: 0.83em; color: #64748b; }
+        .cond-res { margin-top: 8px; font-size: 0.84em; color: #64748b; }
+        .cond-lev-row {
+            padding: 8px 10px; border-radius: 8px; background: #f8fafc;
+            border: 1px solid #e2e8f0; margin-bottom: 6px;
+        }
+        .cond-lev-head {
+            display: flex; justify-content: space-between; font-weight: 700;
+            color: #1e293b; font-size: 0.88em; margin-bottom: 5px;
+        }
+        .cond-lev-bars { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 0.82em; color: #475569; }
+        .cond-lev-side { background: #fff; border: 1px solid #e5e7eb; border-radius: 6px; padding: 4px 8px; }
+        .cond-lev-bar-bg { height: 6px; border-radius: 999px; background: #e5e7eb; overflow: hidden; margin-top: 3px; }
+        .cond-lev-bar-fill { height: 100%; background: linear-gradient(90deg, #667eea, #4f46e5); }
+        .cond-foot { padding: 8px 20px 12px; border-top: 1px solid #eef0f4; background: #fafbfe; font-size: 0.78em; color: #64748b; }
+
+        .loading-banner {
+            display: none;
+            text-align: center;
+            padding: 10px 16px;
+            background: rgba(255,255,255,0.22);
+            color: #fff;
+            border-radius: 10px;
+            margin-bottom: 16px;
+            font-weight: 700;
+        }
+        .loading-banner.show { display: block; }
+
+        @media (max-width: 768px) {
+            body { padding: 12px 10px 132px; }
+            h1 { font-size: 1.42em; }
+            .subtitle { font-size: 0.88em; margin-bottom: 12px; }
+            .season-nav {
+                flex-wrap: nowrap;
+                justify-content: flex-start;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+                padding: 2px 2px 6px;
+                margin-bottom: 10px;
+                scrollbar-width: none;
+            }
+            .season-pill { flex: none; padding: 6px 12px; font-size: 0.84em; }
+            .topbar-controls {
+                border-radius: 14px;
+                padding: 10px 12px;
+                gap: 8px 12px;
+                margin-bottom: 16px;
+            }
+            .mode-seg { width: 100%; }
+            .mode-btn { flex: 1; padding: 7px 4px; font-size: 0.74em; white-space: nowrap; }
+            .mode-desc { font-size: 0.78em; text-align: center; line-height: 1.4; }
+            .card { padding: 14px 12px; margin-bottom: 16px; }
+            .card-head { margin-bottom: 12px; }
+            .card-head h2, h2 { font-size: 1.15em; }
+            .metric-tabs {
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                max-width: 100%;
+                padding-bottom: 2px;
+                scrollbar-width: none;
+            }
+            .pill-btn { flex: none; padding: 5px 11px; font-size: 0.82em; }
+            #traj-svg { height: 320px; }
+            .prob-scroll, .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+            table.group-table { min-width: 640px; border-collapse: separate; border-spacing: 3px; }
+            table.rank-table { min-width: 720px; border-collapse: separate; border-spacing: 3px; }
+            table.stats-table { min-width: 760px; border-collapse: separate; border-spacing: 3px; }
+            table.group-table th, table.group-table td,
+            table.rank-table th, table.rank-table td,
+            table.stats-table th, table.stats-table td { border: none; padding: 6px 4px; }
+            table.group-table th:first-child, table.group-table td:first-child,
+            table.rank-table th:first-child, table.rank-table td:first-child,
+            table.stats-table th:first-child, table.stats-table td:first-child {
+                position: sticky;
+                left: 0;
+                z-index: 4;
+                box-shadow: 2px 0 6px rgba(15, 23, 42, 0.08);
+            }
+            table.group-table th:first-child,
+            table.rank-table th:first-child,
+            table.stats-table th:first-child { z-index: 15; }
+            table.group-table td:first-child { background: #f8f9fa; }
+            .bar-container { height: 36px; }
+            body.show-delta .bar-container { height: 32px; }
+            .bar-text { font-size: 0.95em; }
+            .timeline-bar {
+                left: 8px;
+                right: 8px;
+                bottom: 8px;
+                padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px));
+                gap: 6px;
+                justify-content: space-between;
+            }
+            .tl-slider-wrap { order: 1; flex: 1 0 100%; min-width: 0; }
+            #btn-play, #btn-prev, #btn-next, #btn-sprint, #btn-end, .tl-speed { order: 2; }
+            .tl-btn { padding: 5px 8px; font-size: 0.78em; }
+            .tl-btn.primary { min-width: 68px; }
+            input[type=range].tl-range::-webkit-slider-thumb { width: 22px; height: 22px; }
+            input[type=range].tl-range::-moz-range-thumb { width: 20px; height: 20px; }
+            .cond-backdrop { align-items: flex-end; padding: 0; }
+            .cond-modal { max-width: 100%; max-height: 86vh; border-radius: 16px 16px 0 0; }
+            .cond-lev-bars { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 640px) {
+            #summary-kpis, #team-cards-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 8px;
+            }
+            #cutline-grid { gap: 8px; }
+            .summary-card { padding: 10px 8px; }
+            .summary-card .value { font-size: 1.45em; }
+            #traj-svg { height: 270px; }
+            .tchip-val { display: inline; }
+            .tl-hide-sm, .tl-ticks { display: none; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>🏆 IVL 历届赛事实时胜率与排名动画</h1>
+    <div class="subtitle" id="page-subtitle">正在载入赛季数据…</div>
+
+    <div class="season-nav" id="season-nav"></div>
+
+    <div class="topbar-controls">
+        <div class="mode-seg" id="mode-seg">
+            <button type="button" class="mode-btn active" data-mode="rolling">实时滚动 · 冷启动</button>
+            <button type="button" class="mode-btn" data-mode="prior">实时滚动 · 上届先验</button>
+            <button type="button" class="mode-btn" data-mode="full">全季实力 · 上帝视角</button>
+        </div>
+        <span class="mode-desc" id="mode-desc">仅依据截至当前场次已打完的人/屠数据（含贝叶斯先验平滑）动态重估战队实力</span>
+        <label class="delta-switch">
+            <input type="checkbox" id="delta-toggle-input">
+            <span class="delta-switch-track"></span>
+            <span>显示较上场差值 (Δ)</span>
+        </label>
+    </div>
+
+    <div class="loading-banner" id="loading-banner">正在加载赛季数据包，请稍候…</div>
+
+    <!-- 摘要与本场详情 -->
+    <div class="card">
+        <div class="summary-grid" id="summary-kpis"></div>
+        <div class="match-banner" id="match-banner"></div>
+    </div>
+
+    <!-- 实时胜率/晋级概率走势图 -->
+    <div class="card">
+        <div class="card-head">
+            <h2>📈 实时胜率与概率走势曲线</h2>
+            <div class="card-tools">
+                <div class="metric-tabs" id="metric-tabs">
+                    <button type="button" class="pill-btn active" data-metric="winner">胜者组概率</button>
+                    <button type="button" class="pill-btn" data-metric="playoff" id="tab-playoff">晋级季后赛</button>
+                    <button type="button" class="pill-btn" data-metric="first">常规赛第 1</button>
+                    <button type="button" class="pill-btn" data-metric="elim">淘汰概率</button>
+                    <button type="button" class="pill-btn" data-metric="avgrank">预期名次</button>
+                </div>
+                <label class="delta-switch dark" style="font-size:0.86em;color:#475569;margin-left:6px">
+                    <input type="checkbox" id="spoiler-toggle">
+                    <span class="delta-switch-track"></span>
+                    <span>全程背景预览</span>
+                </label>
+            </div>
+        </div>
+        <div class="chart-wrap">
+            <svg id="traj-svg" viewBox="0 0 1200 420"></svg>
+        </div>
+        <div class="team-legend" id="team-legend"></div>
+        <div class="chart-hint">提示：直接在曲线图上点击或左右拖动即可定位场次；悬停队伍徽章高亮曲线，点击可锁定/对比多支战队（点击已锁定队可取消，双击或点「清除」重置）。</div>
+    </div>
+
+    <!-- 分组概率表 -->
+    <div class="card">
+        <div class="card-head">
+            <h2>📊 分组概率统计</h2>
+            <div class="card-tools">
+                <button type="button" class="pill-btn active" id="sort-exp-btn" data-sort="exp">按预期名次</button>
+                <button type="button" class="pill-btn" id="sort-cur-btn" data-sort="cur">按当前积分</button>
+            </div>
+        </div>
+        <div class="legend" id="group-legend"></div>
+        <div class="prob-scroll">
+            <table class="group-table" id="group-table">
+                <thead><tr id="group-thead"></tr></thead>
+                <tbody id="group-tbody"></tbody>
+            </table>
+        </div>
+        <div class="reach-note" id="reach-note"></div>
+    </div>
+
+    <!-- 10x10 详细排名概率矩阵 -->
+    <div class="card">
+        <div class="card-head">
+            <h2>🎯 详细排名概率分布（10×10 矩阵）</h2>
+            <div class="card-tools" id="sprint-action-box"></div>
+        </div>
+        <div class="reach-note" id="sprint-banner" style="margin-top:0;margin-bottom:14px"></div>
+        <div class="prob-scroll">
+            <table class="rank-table" id="rank-table">
+                <thead><tr id="rank-thead"></tr></thead>
+                <tbody id="rank-tbody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 队伍平均得分 / 得失比 / 净胜分表 -->
+    <div class="card">
+        <div class="card-head">
+            <h2 id="stats-title">📋 队伍平均得分</h2>
+            <div class="card-tools">
+                <div class="stat-view-toggle" style="margin:0">
+                    <button type="button" class="stat-view-btn active" data-view="avg">平均分</button>
+                    <button type="button" class="stat-view-btn" data-view="ratio">得失比</button>
+                    <button type="button" class="stat-view-btn" data-view="net">场均净胜分</button>
+                </div>
+            </div>
+        </div>
+        <div class="table-scroll">
+            <table class="stats-table" id="stats-table">
+                <colgroup>
+                    <col style="width:13%">
+                    <col span="12" style="width:7.25%">
+                </colgroup>
+                <thead id="stats-thead"></thead>
+                <tbody id="stats-tbody"></tbody>
+            </table>
+        </div>
+        <div class="stats-note" id="stats-note"></div>
+    </div>
+
+    <!-- 晋级线与各队状态摘要 -->
+    <div class="card">
+        <h2>🏁 晋级分数线与战队实时状态</h2>
+        <div class="summary-grid" id="cutline-grid"></div>
+        <div class="summary-grid" id="team-cards-grid" style="margin-top:16px"></div>
+    </div>
+</div>
+
+<!-- 底部悬浮可拖动时间轴控制栏 -->
+<footer class="timeline-bar">
+    <button type="button" class="tl-btn primary" id="btn-play">▶ 播放</button>
+    <button type="button" class="tl-btn tl-hide-sm" id="btn-start" title="回到第 0 场">↺</button>
+    <button type="button" class="tl-btn" id="btn-prev" title="上一场 (←)">◀</button>
+    <button type="button" class="tl-btn" id="btn-next" title="下一场 (→)">▶</button>
+    <button type="button" class="tl-btn tl-hide-sm" id="btn-prev-day" title="上一比赛日">日◀</button>
+    <button type="button" class="tl-btn tl-hide-sm" id="btn-next-day" title="下一比赛日">日▶</button>
+    <div class="tl-slider-wrap">
+        <div class="tl-slider-top">
+            <span id="tl-step-label">第 0 / 90 场</span>
+            <span id="tl-date-label">—</span>
+        </div>
+        <input type="range" class="tl-range" id="tl-slider" min="0" max="90" value="0">
+        <div class="tl-ticks" id="tl-ticks"></div>
+    </div>
+    <button type="button" class="tl-btn sprint-btn" id="btn-sprint" title="跳至冲刺期起点">🔥 冲刺</button>
+    <button type="button" class="tl-btn" id="btn-end" title="直达收官">⏭ 结局</button>
+    <div class="tl-speed" id="tl-speed">
+        <button type="button" class="tl-btn" data-s="0.5">0.5×</button>
+        <button type="button" class="tl-btn on" data-s="1">1×</button>
+        <button type="button" class="tl-btn" data-s="2">2×</button>
+        <button type="button" class="tl-btn" data-s="4">4×</button>
+    </div>
+</footer>
+
+<!-- 冲刺期达成条件弹窗 -->
+<div class="cond-backdrop" id="ivl-cond-backdrop" role="dialog" aria-modal="true">
+    <div class="cond-modal" id="ivl-cond-modal">
+        <div class="cond-head">
+            <div class="cond-head-top">
+                <div>
+                    <div class="cond-title" id="ivl-cond-title"></div>
+                    <div class="cond-sub" id="ivl-cond-sub"></div>
+                </div>
+                <button type="button" class="cond-close" id="ivl-cond-close" aria-label="关闭">×</button>
+            </div>
+            <div class="cond-tabs" id="ivl-cond-tabs"></div>
+        </div>
+        <div class="cond-body" id="ivl-cond-body"></div>
+        <div class="cond-foot" id="ivl-cond-foot"></div>
+    </div>
+</div>
+
+<script>
+(function () {
+    var MANIFEST = __MANIFEST_JSON__;
+    var CACHE = {};
+    var PENDING = {};
+
+    var S = {
+        seasonId: MANIFEST[0] ? MANIFEST[0].id : '',
+        mode: 'rolling',     // 'rolling' | 'full'
+        step: 0,
+        metric: 'winner',    // 'winner' | 'playoff' | 'first' | 'elim' | 'avgrank'
+        showSpoiler: false,
+        showDelta: false,
+        groupSort: 'exp',    // 'exp' | 'cur'
+        statView: 'avg',     // 'avg' | 'ratio' | 'net'
+        statSortCol: -1,
+        statSortDesc: true,
+        hoverTeam: -1,
+        pinnedTeams: [],
+        playing: false,
+        speed: 1,
+        timer: null,
+        modal: null          // { step, tIdx, kind, idx }
+    };
+
+    window.__IVL_TIMELINE_LOAD__ = function (id, bundle) {
+        CACHE[id] = bundle;
+        var p = PENDING[id];
+        if (p) {
+            delete PENDING[id];
+            p.resolve(bundle);
+        }
+    };
+
+    function loadSeason(id) {
+        if (CACHE[id]) return Promise.resolve(CACHE[id]);
+        if (PENDING[id]) return PENDING[id].promise;
+        var banner = document.getElementById('loading-banner');
+        if (banner) banner.classList.add('show');
+        var resFn, rejFn;
+        var prom = new Promise(function (resolve, reject) { resFn = resolve; rejFn = reject; });
+        PENDING[id] = { promise: prom, resolve: resFn, reject: rejFn };
+        var sc = document.createElement('script');
+        sc.src = 'data/' + encodeURIComponent(id) + '.js';
+        sc.async = true;
+        sc.onerror = function () {
+            delete PENDING[id];
+            if (banner) banner.classList.remove('show');
+            rejFn(new Error('无法加载 data/' + id + '.js'));
+        };
+        document.head.appendChild(sc);
+        return prom.then(function (b) {
+            if (banner) banner.classList.remove('show');
+            return b;
+        });
+    }
+
+    function esc(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function simShortLabel(n) {
+        if (n === 100000) return '100k';
+        if (n === 1000000) return '1M';
+        if (n === 10000000) return '10M';
+        if (n === 100000000) return '100M';
+        if (n === 1000000000) return '1B';
+        return String(n);
+    }
+
+    function formatProb(cnt, simCount, simLabel) {
+        if (cnt <= 0) return '未出现/' + simLabel;
+        if (cnt < 10) return cnt + '次/' + simLabel;
+        var p = (cnt * 100) / simCount;
+        if (p >= 0.01) return p.toFixed(2) + '%';
+        return p.toFixed(6).replace(/0+$/, '').replace(/\.$/, '') + '%';
+    }
+
+    function formatProbCell(cnt, simCount, simLabel, reachable) {
+        if (!reachable) return '不可能';
+        return formatProb(cnt, simCount, simLabel);
+    }
+
+    function fmtDelta(v, unit) {
+        if (Math.abs(v) < 0.005) return '±0.00' + unit;
+        return (v > 0 ? '+' : '') + v.toFixed(2) + unit;
+    }
+
+    function deltaHtml(v, unit, higherIsBetter, note) {
+        var kind = 'flat';
+        if (v > 0.005) kind = higherIsBetter ? 'good' : 'bad';
+        else if (v < -0.005) kind = higherIsBetter ? 'bad' : 'good';
+        return '<span class="delta ' + kind + '" title="' + esc(note) + '">' + esc(fmtDelta(v, unit)) + '</span>';
+    }
+
+    function hex2rgb(h) {
+        h = String(h || '#64748b').replace('#', '');
+        if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+        return [parseInt(h.slice(0, 2), 16) || 0, parseInt(h.slice(2, 4), 16) || 0, parseInt(h.slice(4, 6), 16) || 0];
+    }
+    function lum(h) {
+        var r = hex2rgb(h).map(function (c) {
+            c /= 255;
+            return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * r[0] + 0.7152 * r[1] + 0.0722 * r[2];
+    }
+    function strokeColor(h) {
+        if (lum(h) > 0.65) return '#64748b';
+        if (lum(h) > 0.42) {
+            var r = hex2rgb(h);
+            return '#' + r.map(function (v) { return ('0' + Math.round(v * 0.62).toString(16)).slice(-2); }).join('');
+        }
+        return h;
+    }
+    function dotStyle(color) {
+        return 'background:' + color + (lum(color) > 0.65 ? ';border-color:#64748b' : '');
+    }
+
+    function heatColor(t) {
+        if (t < 0) t = 0;
+        if (t > 1) t = 1;
+        var r0, g0, b0, r1, g1, b1, u;
+        if (t <= 0.5) {
+            r0 = 248; g0 = 105; b0 = 107;
+            r1 = 255; g1 = 235; b1 = 132;
+            u = t * 2;
+        } else {
+            r0 = 255; g0 = 235; b0 = 132;
+            r1 = 99;  g1 = 190; b1 = 123;
+            u = (t - 0.5) * 2;
+        }
+        var hr = Math.round(r0 + (r1 - r0) * u);
+        var hg = Math.round(g0 + (g1 - g0) * u);
+        var hb = Math.round(b0 + (b1 - b0) * u);
+        return '#' + [hr, hg, hb].map(function (x) { return ('0' + x.toString(16)).slice(-2).toUpperCase(); }).join('');
+    }
+
+    function curSeason() {
+        return CACHE[S.seasonId] || null;
+    }
+
+    function standingsAt(season, k) {
+        var sc = [];
+        for (var t = 0; t < season.teams.length; t++) sc.push({ idx: t, w: 0, l: 0, nw: 0, dc: 0 });
+        for (var i = 0; i < k && i < season.matches.length; i++) {
+            var m = season.matches[i];
+            if (!m.fin) continue;
+            if (m.w === 0) { sc[m.a].w++; sc[m.b].l++; }
+            else { sc[m.b].w++; sc[m.a].l++; }
+            sc[m.a].nw += m.nw;
+            sc[m.b].nw -= m.nw;
+            sc[m.a].dc += m.dc;
+            sc[m.b].dc -= m.dc;
+        }
+        return sc;
+    }
+
+    function rankStandingOrder(sc) {
+        return sc.slice().sort(function (a, b) {
+            return (b.w - a.w) || (b.nw - a.nw) || (b.dc - a.dc) || (a.idx - b.idx);
+        });
+    }
+
+    function avgRankOf(frame, simCount, tIdx) {
+        var sum = 0;
+        for (var p = 0; p < 10; p++) sum += frame.rk[tIdx][p] * (p + 1);
+        return sum / simCount;
+    }
+
+    function metricValue(season, frame, tIdx, metric) {
+        var sim = season.simCount;
+        var row = frame.rk[tIdx];
+        if (metric === 'winner') return (row[0] + row[1] + row[2] + row[3]) * 100 / sim;
+        if (metric === 'playoff') {
+            var lim = season.format === 'fmt_6' ? 6 : 8;
+            var s = 0;
+            for (var p = 0; p < lim; p++) s += row[p];
+            return s * 100 / sim;
+        }
+        if (metric === 'first') return row[0] * 100 / sim;
+        if (metric === 'elim') {
+            var start = season.format === 'fmt_6' ? 6 : 8;
+            var e = 0;
+            for (var p2 = start; p2 < 10; p2++) e += row[p2];
+            return e * 100 / sim;
+        }
+        return avgRankOf(frame, sim, tIdx);
+    }
+
+    function getTeamOrder(season, frame, standings) {
+        var arr = [];
+        for (var t = 0; t < 10; t++) arr.push(t);
+        if (S.groupSort === 'cur') {
+            arr.sort(function (a, b) {
+                return (standings[b].w - standings[a].w) ||
+                       (standings[b].nw - standings[a].nw) ||
+                       (standings[b].dc - standings[a].dc) ||
+                       (avgRankOf(frame, season.simCount, a) - avgRankOf(frame, season.simCount, b));
+            });
+        } else {
+            arr.sort(function (a, b) {
+                var da = avgRankOf(frame, season.simCount, a);
+                var db = avgRankOf(frame, season.simCount, b);
+                return (da - db) || (standings[b].w - standings[a].w) || (a - b);
+            });
+        }
+        return arr;
+    }
+
+    function renderNav() {
+        var nav = document.getElementById('season-nav');
+        var h = '';
+        for (var i = 0; i < MANIFEST.length; i++) {
+            var item = MANIFEST[i];
+            var on = item.id === S.seasonId ? ' active' : '';
+            var tag = item.ongoing
+                ? '<span class="season-tag">进行中 ' + item.finished + '/' + item.total + '</span>'
+                : (item.format === 'fmt_6' ? '<span class="season-tag fmt6">6队季后赛</span>' : '');
+            h += '<button type="button" class="season-pill' + on + '" data-sid="' + esc(item.id) + '">' +
+                 esc(item.shortTitle) + tag + '</button>';
+        }
+        nav.innerHTML = h;
+        var actPill = nav.querySelector('.season-pill.active');
+        if (actPill && actPill.scrollIntoView) {
+            try { actPill.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e) {}
+        }
+    }
+
+    function syncHash() {
+        try {
+            var h = '#' + S.seasonId + '/' + S.mode + '/' + S.step;
+            if (window.location.hash !== h) history.replaceState(null, '', h);
+        } catch (e) {}
+    }
+
+    function parseHash() {
+        var h = String(window.location.hash || '').replace(/^#/, '');
+        if (!h) return;
+        var parts = h.split('/');
+        if (parts[0] && MANIFEST.some(function (x) { return x.id === parts[0]; })) S.seasonId = parts[0];
+        if (parts[1] === 'rolling' || parts[1] === 'prior' || parts[1] === 'full') S.mode = parts[1];
+        if (parts[2] != null && /^\d+$/.test(parts[2])) S.step = parseInt(parts[2], 10);
+    }
+
+    function renderAll() {
+        var season = curSeason();
+        if (!season) return;
+
+        if (S.step < 0) S.step = 0;
+        if (S.step > season.finished) S.step = season.finished;
+
+        var modeObj = season.modes[S.mode] || season.modes.rolling;
+        var frames = modeObj.frames;
+        var frame = frames[S.step];
+        var prevFrame = frames[Math.max(0, S.step - 1)];
+        var sim = season.simCount;
+        var simLabel = simShortLabel(sim);
+        var rem = season.total - S.step;
+        var condMap = modeObj.cond || {};
+        var hasCond = Boolean(condMap[String(S.step)]);
+        var standings = standingsAt(season, S.step);
+        var curRanked = rankStandingOrder(standings);
+        var teamOrder = getTeamOrder(season, frame, standings);
+
+        // 顶部描述与模式高亮
+        var fmtLabel = season.format === 'fmt_8_4g'
+            ? '现行4组制（前4胜者组 / 5–6附加A / 7–8附加B / 9–10淘汰）'
+            : (season.format === 'fmt_8_playin'
+                ? '8队附加赛制（前4胜者组 / 5–8附加赛 / 9–10淘汰）'
+                : '早期6队季后赛制（前4胜者组 / 5–6败者组 / 7–10淘汰）');
+        document.getElementById('page-subtitle').textContent =
+            season.title + ' · ' + fmtLabel + ' · 每帧 ' + sim.toLocaleString() + ' 次模拟';
+
+        var modeBtns = document.querySelectorAll('#mode-seg .mode-btn');
+        for (var mi = 0; mi < modeBtns.length; mi++) {
+            modeBtns[mi].classList.toggle('active', modeBtns[mi].getAttribute('data-mode') === S.mode);
+        }
+        var modeDescTxt = '';
+        if (S.mode === 'rolling') {
+            modeDescTxt = '纯本季冷启动：仅依据前 k 场实战人/屠得分（向联盟均值贝叶斯收缩），开局 10 队均等 40% 起跑';
+        } else if (S.mode === 'prior') {
+            modeDescTxt = season.prevSeasonTitle
+                ? ('无后见之明 · 上届先验：用 ' + season.prevSeasonTitle + ' 常规赛实力 50% 均值回归作为季前基准（匹配 ' + (season.priorMatched || 0) + '/10 队，新队回退联盟均值），随本季赛果自然更新')
+                : '无后见之明 · 上届先验：本届为首届 IVL，无上届数据，自动回退联盟均值';
+        } else {
+            modeDescTxt = '固定使用该届常规赛全季队伍数据作为真实实力，仅随时间轴推进已打积分与剩余赛程';
+        }
+        document.getElementById('mode-desc').textContent = modeDescTxt;
+
+        var tabPlayoff = document.getElementById('tab-playoff');
+        if (tabPlayoff) tabPlayoff.textContent = season.format === 'fmt_6' ? '晋级季后赛 (前6)' : '晋级季后赛 (前8)';
+
+        // 摘要 KPIs
+        var curMatch = S.step > 0 ? season.matches[S.step - 1] : null;
+        var curDay = curMatch ? curMatch.md : 0;
+        var leader = curRanked[0];
+        var phaseTxt = S.step === 0 ? '开幕前先验推演'
+            : (rem === 0 ? '常规赛收官'
+                : (rem <= season.condSprint ? '🔥 冲刺期（剩 ' + rem + ' 场）' : '常规赛进行中'));
+        var cutSummary = season.format === 'fmt_6'
+            ? ('前四 ' + frame.cl[0].toFixed(2) + '胜 · 前六 ' + frame.cl[1].toFixed(2) + '胜')
+            : ('胜者组 ' + frame.cl[0].toFixed(2) + '胜 · 附加 ' + frame.cl[2].toFixed(2) + '胜');
+
+        document.getElementById('summary-kpis').innerHTML =
+            '<div class="summary-card"><h3>当前进度</h3><div class="value" style="color:#4f46e5">' +
+            S.step + '<small style="font-size:.55em;color:#64748b"> / ' + season.total + '</small></div>' +
+            '<div class="cap">' + esc(phaseTxt) + '</div></div>' +
+            '<div class="summary-card"><h3>比赛日</h3><div class="value" style="color:#2563eb">' +
+            curDay + '<small style="font-size:.55em;color:#64748b"> / ' + season.days + '</small></div>' +
+            '<div class="cap">' + esc(curMatch ? curMatch.d : (season.matchdays[0] || '—')) + '</div></div>' +
+            '<div class="summary-card"><h3>当前积分榜首</h3><div class="value" style="color:#d97706">' +
+            (S.step === 0 ? '—' : esc(season.teams[leader.idx].name)) + '</div>' +
+            '<div class="cap">' + (S.step === 0 ? '尚未开赛' : (leader.w + '胜-' + leader.l + '负 · 净胜 ' + (leader.nw >= 0 ? '+' : '') + leader.nw)) + '</div></div>' +
+            '<div class="summary-card"><h3>实时晋级线预测</h3><div class="value" style="font-size:1.35em;line-height:1.5;color:#16a34a">' +
+            esc(cutSummary) + '</div><div class="cap">按胜场 › 净胜局 › 平局记录</div></div>';
+
+        // 当前对局横幅 + 本场最大概率波动
+        var mb = document.getElementById('match-banner');
+        if (!curMatch) {
+            mb.innerHTML = '<div class="match-vs"><span class="match-meta-tag">第 0 场 · 开赛前</span>' +
+                '<span>所有球队 0 胜 0 负，展示季前概率基线分布</span></div>' +
+                '<div class="swing-list"><span style="color:#64748b">拖动进度条或点击 ▶ 播放开始回放</span></div>';
+        } else {
+            var aTeam = season.teams[curMatch.a];
+            var bTeam = season.teams[curMatch.b];
+            var aWin = curMatch.w === 0;
+            var mapHtml = '';
+            for (var mpIdx = 0; mpIdx < curMatch.mp.length; mpIdx++) {
+                var mp = curMatch.mp[mpIdx];
+                mapHtml += '<span class="map-chip' + (mp[3] ? ' ot' : '') + '">' +
+                    (mp[3] ? '加赛 ' : 'G' + mp[0] + ' ') + mp[1] + ':' + mp[2] + '</span>';
+            }
+            var swings = [];
+            for (var ti = 0; ti < 10; ti++) {
+                var g0 = season.groups[0];
+                var cNow = 0, cPrev = 0;
+                for (var p = g0.lo; p <= g0.hi; p++) {
+                    cNow += frame.rk[ti][p];
+                    cPrev += prevFrame.rk[ti][p];
+                }
+                var diff = (cNow - cPrev) * 100 / sim;
+                swings.push({ t: season.teams[ti].name, diff: diff, label: g0.name });
+            }
+            swings.sort(function (x, y) { return Math.abs(y.diff) - Math.abs(x.diff); });
+            var swingHtml = '<span style="color:#64748b;font-weight:700">本场胜者组波动：</span>';
+            for (var si = 0; si < 2 && si < swings.length; si++) {
+                var sw = swings[si];
+                if (Math.abs(sw.diff) < 0.05) continue;
+                swingHtml += '<span class="swing-chip ' + (sw.diff > 0 ? 'up' : 'down') + '">' +
+                    esc(sw.t) + ' ' + (sw.diff > 0 ? '+' : '') + sw.diff.toFixed(1) + '%</span>';
+            }
+            mb.innerHTML =
+                '<div class="match-vs">' +
+                    '<span class="match-meta-tag">第 ' + curMatch.no + ' 场 · ' + esc(curMatch.d) + ' ' + esc(curMatch.t || '') + '</span>' +
+                    '<span class="team-pill ' + (aWin ? 'win' : 'lose') + '"><span class="dot" style="' + dotStyle(aTeam.color) + '"></span>' + esc(aTeam.name) + '</span>' +
+                    '<span class="score-main">' + curMatch.mw[0] + ' : ' + curMatch.mw[1] + '</span>' +
+                    '<span class="team-pill ' + (!aWin ? 'win' : 'lose') + '"><span class="dot" style="' + dotStyle(bTeam.color) + '"></span>' + esc(bTeam.name) + '</span>' +
+                    '<div class="map-badges">' + mapHtml + '</div>' +
+                '</div>' +
+                '<div class="swing-list">' + swingHtml + '</div>';
+        }
+
+        renderTrajectoryChart(season, frames);
+        renderGroupTable(season, frame, prevFrame, standings, teamOrder, curRanked, hasCond);
+        renderRankTable(season, frame, prevFrame, teamOrder, hasCond, rem);
+        renderStatsTable(season, curRanked);
+        renderCutlinesAndCards(season, frame, prevFrame, standings, teamOrder);
+        renderTimelineControls(season, rem);
+        syncHash();
+    }
+
+    var chartGeom = { W: 1200, X0: 54, X1: 1044 };
+
+    function renderTrajectoryChart(season, frames) {
+        var svg = document.getElementById('traj-svg');
+        var tabs = document.querySelectorAll('#metric-tabs .pill-btn');
+        for (var i = 0; i < tabs.length; i++) {
+            tabs[i].classList.toggle('active', tabs[i].getAttribute('data-metric') === S.metric);
+        }
+
+        var rawW = Math.round(svg.clientWidth || 1200);
+        var compact = rawW > 0 && rawW < 600;
+        var W = Math.max(300, rawW);
+        var H = Math.max(240, Math.round(svg.clientHeight || (compact ? 270 : 420)));
+        svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+        var X0 = compact ? 38 : 54;
+        var X1 = compact ? (W - 12) : (W - 156);
+        var Y0 = compact ? 24 : 30;
+        var Y1 = compact ? (H - 24) : (H - 34);
+        var fontSz = compact ? '10.5' : '12';
+        chartGeom = { W: W, X0: X0, X1: X1 };
+        var maxX = Math.max(1, season.finished);
+        var isRank = S.metric === 'avgrank';
+        function xOf(k) { return X0 + (k / maxX) * (X1 - X0); }
+        function yOf(v) {
+            if (isRank) return Y0 + ((v - 1) / 9) * (Y1 - Y0);
+            return Y1 - (v / 100) * (Y1 - Y0);
+        }
+
+        var out = [];
+        // 冲刺期底色带
+        var sprintStart = Math.max(0, season.total - season.condSprint);
+        if (sprintStart < season.finished) {
+            var sx = xOf(sprintStart);
+            out.push('<rect x="' + sx.toFixed(1) + '" y="' + Y0 + '" width="' + (X1 - sx).toFixed(1) +
+                '" height="' + (Y1 - Y0) + '" fill="#fffbeb" opacity="0.85"></rect>');
+            out.push('<text x="' + (sx + 4).toFixed(1) + '" y="' + (compact ? 15 : 18) + '" font-size="' + fontSz + '" font-weight="700" fill="#b45309">🔥 冲刺期</text>');
+        }
+
+        // 横向网格线与刻度
+        var ticks = isRank ? [1, 2, 4, 6, 8, 10] : [0, 25, 50, 75, 100];
+        for (var ti = 0; ti < ticks.length; ti++) {
+            var tv = ticks[ti];
+            var ty = yOf(tv);
+            out.push('<line x1="' + X0 + '" y1="' + ty.toFixed(1) + '" x2="' + X1 + '" y2="' + ty.toFixed(1) +
+                '" stroke="#e5e7eb" stroke-width="1" stroke-dasharray="' + (tv === 50 || tv === 4 ? '4,3' : '') + '"></line>');
+            out.push('<text x="' + (X0 - 6) + '" y="' + (ty + 3.5).toFixed(1) +
+                '" text-anchor="end" font-size="' + fontSz + '" fill="#64748b">' + (isRank ? (compact ? String(tv) : ('第' + tv + '名')) : (tv + '%')) + '</text>');
+        }
+
+        // X 轴底部场次标记
+        var xTicks = compact ? [0, 30, 60, season.finished] : [0, 15, 30, 45, 60, 75, 90];
+        for (var xi = 0; xi < xTicks.length; xi++) {
+            var xk = xTicks[xi];
+            if (xk > season.finished) continue;
+            if (xi > 0 && xTicks[xi] === xTicks[xi - 1]) continue;
+            var xx = xOf(xk);
+            out.push('<line x1="' + xx.toFixed(1) + '" y1="' + Y1 + '" x2="' + xx.toFixed(1) + '" y2="' + (Y1 + 5) + '" stroke="#94a3b8"></line>');
+            out.push('<text x="' + xx.toFixed(1) + '" y="' + (Y1 + (compact ? 17 : 20)) + '" text-anchor="' +
+                (compact && xk === season.finished ? 'end' : 'middle') + '" font-size="' + fontSz + '" fill="#64748b">第' + xk + '场</text>');
+        }
+
+        var hasFocus = S.hoverTeam >= 0 || S.pinnedTeams.length > 0;
+        function isFocused(idx) {
+            if (!hasFocus) return true;
+            if (S.hoverTeam === idx) return true;
+            return S.pinnedTeams.indexOf(idx) >= 0;
+        }
+
+        // 先画淡背景全程预览（如开启）
+        if (S.showSpoiler && S.step < season.finished) {
+            for (var t0 = 0; t0 < 10; t0++) {
+                var ptsAll = [];
+                for (var k0 = 0; k0 <= season.finished; k0++) {
+                    ptsAll.push(xOf(k0).toFixed(1) + ',' + yOf(metricValue(season, frames[k0], t0, S.metric)).toFixed(1));
+                }
+                out.push('<polyline fill="none" stroke="' + strokeColor(season.teams[t0].color) +
+                    '" stroke-width="1.4" opacity="0.22" stroke-dasharray="4,3" points="' + ptsAll.join(' ') + '"></polyline>');
+            }
+        }
+
+        // 主曲线（先画未高亮，再画高亮避免被遮挡）
+        var drawOrder = [];
+        for (var a = 0; a < 10; a++) if (!isFocused(a)) drawOrder.push(a);
+        for (var b = 0; b < 10; b++) if (isFocused(b)) drawOrder.push(b);
+
+        var curPts = [];
+        for (var oi = 0; oi < drawOrder.length; oi++) {
+            var tIdx = drawOrder[oi];
+            var col = strokeColor(season.teams[tIdx].color);
+            var focus = isFocused(tIdx);
+            var pts = [];
+            var lastVal = 0;
+            for (var k = 0; k <= S.step; k++) {
+                lastVal = metricValue(season, frames[k], tIdx, S.metric);
+                pts.push(xOf(k).toFixed(1) + ',' + yOf(lastVal).toFixed(1));
+            }
+            var sw = focus ? (S.hoverTeam === tIdx ? 3.5 : (hasFocus ? 2.8 : 2.1)) : 1.2;
+            var op = focus ? 0.95 : 0.14;
+            if (pts.length === 1) {
+                out.push('<circle cx="' + xOf(0).toFixed(1) + '" cy="' + yOf(lastVal).toFixed(1) + '" r="' + (focus ? 4.5 : 3) +
+                    '" fill="' + col + '" opacity="' + op + '"></circle>');
+            } else {
+                out.push('<polyline fill="none" stroke="' + col + '" stroke-width="' + sw + '" stroke-linejoin="round" stroke-linecap="round" opacity="' +
+                    op + '" points="' + pts.join(' ') + '"></polyline>');
+                out.push('<circle cx="' + xOf(S.step).toFixed(1) + '" cy="' + yOf(lastVal).toFixed(1) + '" r="' + (focus ? 4.5 : 2.5) +
+                    '" fill="' + season.teams[tIdx].color + '" stroke="' + col + '" stroke-width="1.4" opacity="' + op + '"></circle>');
+            }
+            curPts.push({ tIdx: tIdx, val: lastVal, y: yOf(lastVal), col: col, focus: focus });
+        }
+
+        // 当前进度竖线
+        var cx = xOf(S.step);
+        out.push('<line x1="' + cx.toFixed(1) + '" y1="' + Y0 + '" x2="' + cx.toFixed(1) + '" y2="' + Y1 +
+            '" stroke="#4f46e5" stroke-width="1.6" stroke-dasharray="4,3"></line>');
+
+        // 右侧防碰撞标签（仅非紧凑宽屏绘制，手机端直接显示在下方胶囊内以免字小遮挡）
+        if (!compact) {
+            curPts.sort(function (x, y) { return x.y - y.y; });
+            var gap = 22;
+            for (var i1 = 0; i1 < curPts.length; i1++) {
+                curPts[i1].ly = curPts[i1].y;
+            }
+            for (var i2 = 1; i2 < curPts.length; i2++) {
+                if (curPts[i2].ly - curPts[i2 - 1].ly < gap) curPts[i2].ly = curPts[i2 - 1].ly + gap;
+            }
+            if (curPts.length && curPts[curPts.length - 1].ly > Y1 - 4) {
+                curPts[curPts.length - 1].ly = Y1 - 4;
+                for (var i3 = curPts.length - 2; i3 >= 0; i3--) {
+                    if (curPts[i3 + 1].ly - curPts[i3].ly < gap) curPts[i3].ly = curPts[i3 + 1].ly - gap;
+                }
+            }
+            for (var li = 0; li < curPts.length; li++) {
+                var item = curPts[li];
+                if (hasFocus && !item.focus) continue;
+                var txtVal = isRank ? item.val.toFixed(2) : (item.val.toFixed(1) + '%');
+                out.push('<line x1="' + (X1 + 4) + '" y1="' + item.y.toFixed(1) + '" x2="' + (X1 + 14) + '" y2="' + item.ly.toFixed(1) +
+                    '" stroke="' + item.col + '" stroke-width="1" opacity="0.55"></line>');
+                out.push('<circle cx="' + (X1 + 18) + '" cy="' + item.ly.toFixed(1) + '" r="4.2" fill="' + season.teams[item.tIdx].color +
+                    '" stroke="' + item.col + '" stroke-width="1.2"></circle>');
+                out.push('<text x="' + (X1 + 26) + '" y="' + (item.ly + 4).toFixed(1) +
+                    '" font-size="12" font-weight="700" fill="' + item.col + '">' +
+                    esc(season.teams[item.tIdx].name) + ' ' + txtVal + '</text>');
+            }
+        }
+
+        svg.innerHTML = out.join('');
+
+        // 战队筛选图例胶囊（小屏同步附带实时数值）
+        var valByTeam = {};
+        for (var vi = 0; vi < curPts.length; vi++) {
+            valByTeam[curPts[vi].tIdx] = isRank ? curPts[vi].val.toFixed(2) : (curPts[vi].val.toFixed(1) + '%');
+        }
+        var leg = document.getElementById('team-legend');
+        var lh = '';
+        for (var t = 0; t < 10; t++) {
+            var pinned = S.pinnedTeams.indexOf(t) >= 0;
+            var dim = hasFocus && !isFocused(t) ? ' dim' : '';
+            lh += '<button type="button" class="tchip' + (pinned ? ' pinned' : '') + dim + '" data-tidx="' + t + '">' +
+                  '<span class="dot" style="' + dotStyle(season.teams[t].color) + '"></span>' +
+                  '<span>' + esc(season.teams[t].name) + '</span>' +
+                  '<span class="tchip-val">' + esc(valByTeam[t] || '') + '</span></button>';
+        }
+        if (S.pinnedTeams.length) {
+            lh += '<button type="button" class="pill-btn" id="clear-pins-btn" style="padding:3px 10px;font-size:0.78em">清除锁定</button>';
+        }
+        leg.innerHTML = lh;
+    }
+
+    function renderGroupTable(season, frame, prevFrame, standings, teamOrder, curRanked, hasCond) {
+        var sortExpBtn = document.getElementById('sort-exp-btn');
+        var sortCurBtn = document.getElementById('sort-cur-btn');
+        if (sortExpBtn) sortExpBtn.classList.toggle('active', S.groupSort === 'exp');
+        if (sortCurBtn) sortCurBtn.classList.toggle('active', S.groupSort === 'cur');
+
+        var sim = season.simCount;
+        var simLabel = simShortLabel(sim);
+        var groups = season.groups;
+        var curPosMap = {};
+        for (var cp = 0; cp < curRanked.length; cp++) curPosMap[curRanked[cp].idx] = cp + 1;
+
+        var curMatch = S.step > 0 ? season.matches[S.step - 1] : null;
+
+        // 图例
+        var legHtml = '';
+        for (var g = 0; g < groups.length; g++) {
+            legHtml += '<div class="legend-item"><div class="legend-color ' + groups[g].barCls + '"></div><span>' +
+                esc(groups[g].name) + '（' + esc(groups[g].range) + '）</span></div>';
+        }
+        document.getElementById('group-legend').innerHTML = legHtml;
+
+        // 表头
+        var thHtml = '<th class="th-team">队伍</th><th class="th-rec">当前战绩</th>';
+        for (var g2 = 0; g2 < groups.length; g2++) {
+            thHtml += '<th style="background:' + groups[g2].headBg + '">' + esc(groups[g2].name) +
+                      '<div style="font-size:0.74em;font-weight:500;opacity:0.92">' + esc(groups[g2].range) + '</div></th>';
+        }
+        thHtml += '<th class="th-avg">平均位次</th>';
+        document.getElementById('group-thead').innerHTML = thHtml;
+
+        // 行
+        var rowsHtml = '';
+        for (var r = 0; r < teamOrder.length; r++) {
+            var tIdx = teamOrder[r];
+            var tm = season.teams[tIdx];
+            var st = standings[tIdx];
+            var wlTag = '';
+            if (curMatch && curMatch.fin) {
+                if (curMatch.a === tIdx) wlTag = '<span class="wl-badge ' + (curMatch.w === 0 ? 'w' : 'l') + '">' + (curMatch.w === 0 ? '本场胜' : '本场负') + '</span>';
+                else if (curMatch.b === tIdx) wlTag = '<span class="wl-badge ' + (curMatch.w === 1 ? 'w' : 'l') + '">' + (curMatch.w === 1 ? '本场胜' : '本场负') + '</span>';
+            }
+
+            rowsHtml += '<tr><td class="team-name"><div class="team-cell-inner">' +
+                '<span class="pos-badge">#' + curPosMap[tIdx] + '</span>' +
+                '<span class="dot" style="' + dotStyle(tm.color) + '"></span>' +
+                '<span>' + esc(tm.name) + '</span>' + wlTag + '</div></td>' +
+                '<td><div class="rec-main">' + st.w + '胜-' + st.l + '负</div>' +
+                '<div class="rec-sub">净胜 ' + (st.nw >= 0 ? '+' : '') + st.nw + ' · 平局 ' + (st.dc >= 0 ? '+' : '') + st.dc + '</div></td>';
+
+            var rcMask = frame.rc[tIdx];
+            for (var gi = 0; gi < groups.length; gi++) {
+                var gp = groups[gi];
+                var cnt = 0, pCnt = 0, reach = false;
+                for (var p = gp.lo; p <= gp.hi; p++) {
+                    cnt += frame.rk[tIdx][p];
+                    pCnt += prevFrame.rk[tIdx][p];
+                    if ((rcMask >> p) & 1) reach = true;
+                }
+                var prob = (cnt * 100) / sim;
+                var dProb = ((cnt - pCnt) * 100) / sim;
+                var note = '上场 ' + formatProb(pCnt, sim, simLabel) + ' → 本场 ' + formatProbCell(cnt, sim, simLabel, reach);
+                var clickCls = hasCond ? ' cond-clickable' : '';
+                var clickAttr = hasCond ? (' data-cond-team="' + tIdx + '" data-cond-mode="g" data-cond-idx="' + gi + '"') : '';
+                rowsHtml += '<td class="' + (!reach ? 'impossible-cell' : '') + clickCls + '"' + clickAttr + '>' +
+                    '<div class="bar-container">' +
+                    '<div class="bar ' + gp.barCls + '" style="width:' + prob.toFixed(2) + '%"></div>' +
+                    '<div class="bar-text prob-value">' + esc(formatProbCell(cnt, sim, simLabel, reach)) + '</div>' +
+                    '</div>' +
+                    '<div class="delta-row">' + deltaHtml(dProb, '%', true, note) + '</div></td>';
+            }
+
+            var avgR = avgRankOf(frame, sim, tIdx);
+            var pAvgR = avgRankOf(prevFrame, sim, tIdx);
+            rowsHtml += '<td class="avg-rank">' + avgR.toFixed(2) +
+                '<div class="delta-row">' + deltaHtml(avgR - pAvgR, '', false, '上场 ' + pAvgR.toFixed(2) + ' → 本场 ' + avgR.toFixed(2)) +
+                '</div></td></tr>';
+        }
+        document.getElementById('group-tbody').innerHTML = rowsHtml;
+
+        document.getElementById('reach-note').innerHTML =
+            '本页每一帧均实时运行 C++ 胜负组合 + 净胜局/平局上下界 + 最大流数学可达性校验：标 <b>不可能</b> 的格子代表在剩余赛程下无论怎么打都绝无可能落入该区间；标 <b>未出现/' +
+            esc(simLabel) + '</b> 则表示理论上存在小概率极端情况、仅本次模拟未抽到。';
+    }
+
+    function renderRankTable(season, frame, prevFrame, teamOrder, hasCond, rem) {
+        var barClasses = ['bar-gold', 'bar-silver', 'bar-bronze', 'bar-green', 'bar-sky', 'bar-sky', 'bar-purple', 'bar-purple', 'bar-red', 'bar-red'];
+        var sim = season.simCount;
+        var simLabel = simShortLabel(sim);
+
+        var sb = document.getElementById('sprint-banner');
+        var sa = document.getElementById('sprint-action-box');
+        var sprintTarget = Math.min(season.finished, Math.max(0, season.total - season.condSprint));
+        if (hasCond) {
+            sb.className = 'reach-note sprint';
+            sb.innerHTML = '<span>🔥 <b>冲刺期条件弹窗已就绪</b>（剩余 ' + rem + ' 场）：点击分组表或下方 10×10 矩阵的任意概率单元格，即可查看达成路径、必要底线与关键对局影响度！</span>';
+            sa.innerHTML = '';
+        } else if (rem === 0) {
+            sb.className = 'reach-note';
+            sb.innerHTML = '常规赛 90 场已全部结束，名次完全锁定（如需回看冲刺期条件推演，可拖动回第 ' + sprintTarget + '–' + (season.total - 1) + ' 场）。';
+            sa.innerHTML = '<button type="button" class="pill-btn" data-jump="' + Math.max(0, season.total - 10) + '">回看第 ' + Math.max(0, season.total - 10) + ' 场</button>';
+        } else {
+            sb.className = 'reach-note';
+            sb.innerHTML = '当前剩余 <b>' + rem + '</b> 场；在常规赛最后 ' + season.condSprint + ' 场（第 ' + sprintTarget + ' 场起）可点击任意单元格打开「达成条件弹窗」。';
+            sa.innerHTML = '<button type="button" class="pill-btn" data-jump="' + sprintTarget + '">🔥 跳至冲刺期 (第 ' + sprintTarget + ' 场)</button>';
+        }
+
+        var th = '<th>名次</th>';
+        for (var i = 0; i < teamOrder.length; i++) {
+            var tm = season.teams[teamOrder[i]];
+            th += '<th><span class="dot" style="' + dotStyle(tm.color) + ';margin-right:4px"></span>' + esc(tm.name) + '</th>';
+        }
+        document.getElementById('rank-thead').innerHTML = th;
+
+        var tb = '';
+        for (var p = 0; p < 10; p++) {
+            tb += '<tr><td class="team-name">第' + (p + 1) + '名</td>';
+            for (var c = 0; c < teamOrder.length; c++) {
+                var tIdx = teamOrder[c];
+                var cnt = frame.rk[tIdx][p];
+                var pCnt = prevFrame.rk[tIdx][p];
+                var reach = Boolean((frame.rc[tIdx] >> p) & 1);
+                var prob = (cnt * 100) / sim;
+                var dProb = ((cnt - pCnt) * 100) / sim;
+                var note = '上场 ' + formatProb(pCnt, sim, simLabel) + ' → 本场 ' + formatProbCell(cnt, sim, simLabel, reach);
+                var clickCls = hasCond ? ' cond-clickable' : '';
+                var clickAttr = hasCond ? (' data-cond-team="' + tIdx + '" data-cond-mode="r" data-cond-idx="' + p + '"') : '';
+                tb += '<td class="' + (!reach ? 'impossible-cell' : '') + clickCls + '"' + clickAttr + '>' +
+                    '<div class="bar-container">' +
+                    '<div class="bar ' + barClasses[p] + '" style="width:' + prob.toFixed(2) + '%"></div>' +
+                    '<div class="bar-text prob-value">' + esc(formatProbCell(cnt, sim, simLabel, reach)) + '</div>' +
+                    '</div>' +
+                    '<div class="delta-row">' + deltaHtml(dProb, '%', true, note) + '</div></td>';
+            }
+            tb += '</tr>';
+        }
+        document.getElementById('rank-tbody').innerHTML = tb;
+    }
+
+    function computeFull36Stats(season, upTo) {
+        var acc = [];
+        for (var t = 0; t < 10; t++) {
+            acc.push({ s: [[0,0,0],[0,0,0],[0,0,0],[0,0,0]], h: [[0,0,0],[0,0,0],[0,0,0],[0,0,0]] });
+        }
+        // each [mine, theirs, cnt]
+        for (var mi = 0; mi < upTo && mi < season.matches.length; mi++) {
+            var m = season.matches[mi];
+            if (!m.fin) continue;
+            for (var hi = 0; hi < m.hf.length; hi++) {
+                var e = m.hf[hi]; // [roundNo, hIdx, sIdx, c1, c2]
+                var rno = e[0], hIdx = e[1], sIdx = e[2], c1 = e[3], c2 = e[4];
+                acc[hIdx].h[3][0] += c1; acc[hIdx].h[3][1] += c2; acc[hIdx].h[3][2] += 1;
+                acc[sIdx].s[3][0] += c2; acc[sIdx].s[3][1] += c1; acc[sIdx].s[3][2] += 1;
+                if (rno >= 1 && rno <= 3) {
+                    acc[hIdx].h[rno - 1][0] += c1; acc[hIdx].h[rno - 1][1] += c2; acc[hIdx].h[rno - 1][2] += 1;
+                    acc[sIdx].s[rno - 1][0] += c2; acc[sIdx].s[rno - 1][1] += c1; acc[sIdx].s[rno - 1][2] += 1;
+                }
+            }
+        }
+        var rows = [];
+        for (var t2 = 0; t2 < 10; t2++) {
+            var a = acc[t2];
+            var batches = [
+                a.s[0], a.s[1], a.s[2], a.s[3],
+                a.h[0], a.h[1], a.h[2], a.h[3],
+                [a.s[0][0] + a.h[0][0], a.s[0][1] + a.h[0][1], a.s[0][2] + a.h[0][2]],
+                [a.s[1][0] + a.h[1][0], a.s[1][1] + a.h[1][1], a.s[1][2] + a.h[1][2]],
+                [a.s[2][0] + a.h[2][0], a.s[2][1] + a.h[2][1], a.s[2][2] + a.h[2][2]],
+                [a.s[3][0] + a.h[3][0], a.s[3][1] + a.h[3][1], a.s[3][2] + a.h[3][2]],
+            ];
+            var avg = [], ratio = [], net = [];
+            for (var c = 0; c < 12; c++) {
+                var bt = batches[c];
+                if (bt[2] > 0) {
+                    avg.push(bt[0] / bt[2]);
+                    ratio.push(bt[1] > 0 ? bt[0] / bt[1] : null);
+                    net.push((bt[0] - bt[1]) / bt[2]);
+                } else {
+                    avg.push(null);
+                    ratio.push(null);
+                    net.push(null);
+                }
+            }
+            rows.push({ avg: avg, ratio: ratio, net: net });
+        }
+        return rows;
+    }
+
+    function rankBgCls(pos) {
+        if (pos === 0) return 'rank-1';
+        if (pos === 1) return 'rank-2';
+        if (pos === 2) return 'rank-3';
+        if (pos === 3) return 'rank-4';
+        if (pos <= 5) return 'rank-5-6';
+        if (pos <= 7) return 'rank-7-8';
+        return 'rank-9-10';
+    }
+
+    function renderStatsTable(season, curRanked) {
+        var viewBtns = document.querySelectorAll('.stat-view-btn');
+        for (var i = 0; i < viewBtns.length; i++) {
+            viewBtns[i].classList.toggle('active', viewBtns[i].getAttribute('data-view') === S.statView);
+        }
+
+        var isLiveMode = (S.mode !== 'full');
+        var upTo = isLiveMode ? S.step : season.finished;
+        document.getElementById('stats-title').textContent = isLiveMode
+            ? ('📋 队伍实时得分统计（截至第 ' + upTo + ' 场）')
+            : ('📋 队伍全季得分统计（全季 ' + upTo + ' 场参考基线）');
+
+        var v = S.statView;
+        var avgs = v === 'avg' ? '求生平均<br>AVGS' : (v === 'ratio' ? '求生得失比<br>RATIOS' : '求生净胜<br>NETS');
+        var avgh = v === 'avg' ? '监管平均<br>AVGH' : (v === 'ratio' ? '监管得失比<br>RATIOH' : '监管净胜<br>NETH');
+        var both = v === 'avg' ? 'BO1-3双边平均得分' : (v === 'ratio' ? 'BO1-3双边得失比' : 'BO1-3双边净胜分');
+        var avgH = v === 'avg' ? '总平均<br>AVG' : (v === 'ratio' ? '总得失比<br>RATIO' : '总净胜<br>NET');
+        var sortCls = function (col) {
+            if (S.statSortCol !== col) return '';
+            return S.statSortDesc ? ' sorted-desc' : ' sorted-asc';
+        };
+        document.getElementById('stats-thead').innerHTML =
+            '<tr>' +
+            '<th class="th-team' + sortCls(0) + '" rowspan="2" data-sort-type="rank" data-col="0">得分情况</th>' +
+            '<th class="th-survivor" colspan="3">求生者BO1-3</th>' +
+            '<th class="th-survivor' + sortCls(4) + '" rowspan="2" data-sort-type="num" data-col="4">' + avgs + '</th>' +
+            '<th class="th-hunter" colspan="3">监管者BO1-3</th>' +
+            '<th class="th-hunter' + sortCls(8) + '" rowspan="2" data-sort-type="num" data-col="8">' + avgh + '</th>' +
+            '<th class="th-both" colspan="3">' + both + '</th>' +
+            '<th class="th-both' + sortCls(12) + '" rowspan="2" data-sort-type="num" data-col="12">' + avgH + '</th>' +
+            '</tr><tr>' +
+            '<th class="th-survivor' + sortCls(1) + '" data-sort-type="num" data-col="1">G1S</th>' +
+            '<th class="th-survivor' + sortCls(2) + '" data-sort-type="num" data-col="2">G2S</th>' +
+            '<th class="th-survivor' + sortCls(3) + '" data-sort-type="num" data-col="3">G3S</th>' +
+            '<th class="th-hunter' + sortCls(5) + '" data-sort-type="num" data-col="5">G1H</th>' +
+            '<th class="th-hunter' + sortCls(6) + '" data-sort-type="num" data-col="6">G2H</th>' +
+            '<th class="th-hunter' + sortCls(7) + '" data-sort-type="num" data-col="7">G3H</th>' +
+            '<th class="th-both' + sortCls(9) + '" data-sort-type="num" data-col="9">G1</th>' +
+            '<th class="th-both' + sortCls(10) + '" data-sort-type="num" data-col="10">G2</th>' +
+            '<th class="th-both' + sortCls(11) + '" data-sort-type="num" data-col="11">G3</th>' +
+            '</tr>';
+
+        var rowsData = computeFull36Stats(season, upTo);
+        var posByTeam = {};
+        for (var rp = 0; rp < curRanked.length; rp++) posByTeam[curRanked[rp].idx] = rp;
+
+        var lo = new Array(12).fill(Infinity), hi = new Array(12).fill(-Infinity);
+        for (var t = 0; t < 10; t++) {
+            var arr = rowsData[t][v];
+            for (var c = 0; c < 12; c++) {
+                if (arr[c] != null) {
+                    if (arr[c] < lo[c]) lo[c] = arr[c];
+                    if (arr[c] > hi[c]) hi[c] = arr[c];
+                }
+            }
+        }
+
+        var order = curRanked.map(function (x) { return x.idx; });
+        if (S.statSortCol > 0) {
+            var cIdx = S.statSortCol - 1;
+            var desc = S.statSortDesc;
+            order.sort(function (a, b) {
+                var va = rowsData[a][v][cIdx];
+                var vb = rowsData[b][v][cIdx];
+                if (va == null && vb == null) return posByTeam[a] - posByTeam[b];
+                if (va == null) return 1;
+                if (vb == null) return -1;
+                if (va !== vb) return desc ? (vb - va) : (va - vb);
+                return posByTeam[a] - posByTeam[b];
+            });
+        } else if (S.statSortCol === 0 && S.statSortDesc) {
+            order.reverse();
+        }
+
+        var tb = '';
+        for (var oi = 0; oi < order.length; oi++) {
+            var tIdx = order[oi];
+            var pos = posByTeam[tIdx];
+            var arr2 = rowsData[tIdx][v];
+            tb += '<tr><td class="stat-team ' + rankBgCls(pos) + '">' + esc(season.teams[tIdx].name) + '</td>';
+            for (var c2 = 0; c2 < 12; c2++) {
+                var cls = c2 < 4 ? 'stat-cell survivor-cell' : (c2 < 8 ? 'stat-cell hunter-cell' : 'stat-cell both-cell');
+                var val = arr2[c2];
+                var bg = '';
+                var txt = '--';
+                if (val != null) {
+                    var span = hi[c2] - lo[c2];
+                    var norm = span > 1e-9 ? (val - lo[c2]) / span : 0.5;
+                    bg = ' style="background:' + heatColor(norm) + '"';
+                    if (v === 'net') txt = Math.abs(val) < 0.005 ? '0.00' : ((val > 0 ? '+' : '') + val.toFixed(2));
+                    else txt = val.toFixed(2);
+                }
+                tb += '<td class="' + cls + '"' + bg + '>' + txt + '</td>';
+            }
+            tb += '</tr>';
+        }
+        document.getElementById('stats-tbody').innerHTML = tb;
+        document.getElementById('stats-note').innerHTML = isLiveMode
+            ? ('当前展示截至第 <b>' + upTo + '</b> 场的真实逐半场统计（' +
+               (S.mode === 'prior' && season.prevSeasonTitle
+                   ? ('模拟时以 ' + esc(season.prevSeasonTitle) + ' 实力 50% 均值回归作为季前先验')
+                   : '模拟时对前几场使用联盟先验贝叶斯收缩以防小样本极端跳变') +
+               '）；第 0 场无本季实战记录时显示 <code>--</code>。')
+            : '当前展示该届常规赛全季（<b>' + upTo + '</b> 场）汇总逐半场统计。红=该列最差，黄=居中，绿=该列最好；点击带 ⇅ 的表头可排序。';
+    }
+
+    function renderCutlinesAndCards(season, frame, prevFrame, standings, teamOrder) {
+        var cl = frame.cl, pcl = prevFrame.cl;
+        var items = [];
+        items.push({ label: '胜者组线 (第4–5名)', val: cl[0], prev: pcl[0], color: '#4CAF50' });
+        if (season.format === 'fmt_8_4g') {
+            items.push({ label: '附加组A线 (第6–7名)', val: cl[1], prev: pcl[1], color: '#FF9800' });
+            items.push({ label: '附加组B / 淘汰线 (第8–9名)', val: cl[2], prev: pcl[2], color: '#2196F3' });
+        } else if (season.format === 'fmt_8_playin') {
+            items.push({ label: '前六分界 (参考)', val: cl[1], prev: pcl[1], color: '#94a3b8' });
+            items.push({ label: '附加赛 / 淘汰线 (第8–9名)', val: cl[2], prev: pcl[2], color: '#FF9800' });
+        } else {
+            items.push({ label: '季后赛败者组线 (第6–7名)', val: cl[1], prev: pcl[1], color: '#2196F3' });
+        }
+        var ch = '';
+        for (var i = 0; i < items.length; i++) {
+            var it = items[i];
+            ch += '<div class="summary-card"><h3>' + esc(it.label) + '</h3>' +
+                '<div class="value" style="color:' + it.color + ';font-size:2.4em">' + it.val.toFixed(2) +
+                '<small style="font-size:0.48em">胜</small></div>' +
+                '<div class="delta-row" style="text-align:center">' +
+                deltaHtml(it.val - it.prev, '胜', true, '上场 ' + it.prev.toFixed(2) + ' → 本场 ' + it.val.toFixed(2)) +
+                '</div></div>';
+        }
+        document.getElementById('cutline-grid').innerHTML = ch;
+
+        var tch = '';
+        for (var j = 0; j < teamOrder.length; j++) {
+            var tIdx = teamOrder[j];
+            var st = standings[tIdx];
+            var bestP = 0;
+            for (var p = 1; p < 10; p++) if (frame.rk[tIdx][p] > frame.rk[tIdx][bestP]) bestP = p;
+            var avgR = avgRankOf(frame, season.simCount, tIdx);
+            var pAvgR = avgRankOf(prevFrame, season.simCount, tIdx);
+            var nwStr = (st.nw > 0 ? '+' : '') + st.nw;
+            var nwCol = st.nw > 0 ? '#16a34a' : (st.nw < 0 ? '#dc2626' : '#64748b');
+            tch += '<div class="summary-card"><h3><span class="dot" style="' + dotStyle(season.teams[tIdx].color) +
+                ';margin-right:5px"></span>' + esc(season.teams[tIdx].name) + '</h3>' +
+                '<div class="value" style="font-size:1.9em">' + st.w + '胜<small style="font-size:0.55em;color:' + nwCol +
+                ';margin-left:6px">净胜 ' + nwStr + '</small></div>' +
+                '<div class="cap">平均位次 <b>' + avgR.toFixed(2) + '</b> ' +
+                deltaHtml(avgR - pAvgR, '', false, '') +
+                '<br>最可能：<b>第 ' + (bestP + 1) + ' 名</b></div></div>';
+        }
+        document.getElementById('team-cards-grid').innerHTML = tch;
+    }
+
+    function renderTimelineControls(season, rem) {
+        var slider = document.getElementById('tl-slider');
+        slider.max = String(season.finished);
+        slider.value = String(S.step);
+        document.getElementById('tl-step-label').textContent = '第 ' + S.step + ' / ' + season.finished + ' 场' +
+            (rem > 0 ? '（剩 ' + rem + ' 场）' : '（已收官）');
+        var curMatch = S.step > 0 ? season.matches[S.step - 1] : null;
+        document.getElementById('tl-date-label').textContent = curMatch
+            ? (curMatch.d + ' · 第 ' + curMatch.md + ' 比赛日')
+            : (season.matchdays[0] ? ('开赛前 · ' + season.matchdays[0]) : '开赛前');
+
+        var playBtn = document.getElementById('btn-play');
+        playBtn.textContent = S.playing ? '⏸ 暂停' : '▶ 播放';
+
+        var ticksEl = document.getElementById('tl-ticks');
+        var marks = [0, Math.round(season.finished * 0.25), Math.round(season.finished * 0.5), Math.round(season.finished * 0.75), season.finished];
+        ticksEl.innerHTML = marks.map(function (m) { return '<span>第' + m + '场</span>'; }).join('');
+
+        var spBtns = document.querySelectorAll('#tl-speed button');
+        for (var i = 0; i < spBtns.length; i++) {
+            spBtns[i].classList.toggle('on', parseFloat(spBtns[i].getAttribute('data-s')) === S.speed);
+        }
+    }
+
+    /* ---------- 条件弹窗 ---------- */
+    function closeModal() {
+        document.getElementById('ivl-cond-backdrop').classList.remove('open');
+        document.body.style.overflow = '';
+        S.modal = null;
+    }
+
+    function openModal(tIdx, kind, idx) {
+        var season = curSeason();
+        if (!season) return;
+        var modeObj = season.modes[S.mode] || season.modes.rolling;
+        var cond = modeObj.cond ? modeObj.cond[String(S.step)] : null;
+        if (!cond || !cond.t || !cond.t[tIdx]) return;
+        S.modal = { step: S.step, tIdx: tIdx, kind: kind, idx: idx };
+
+        var td = cond.t[tIdx];
+        var cell = (kind === 'g') ? td.g[idx] : td.r[idx];
+        if (!cell) return;
+        var tName = season.teams[tIdx].name;
+        var targetLabel = (kind === 'g') ? season.groups[idx].name : ('第' + (idx + 1) + '名');
+        var pillCls = 'cond-prob-pill' + (cell.k === 'impossible' ? ' imp' : (cell.k === 'locked' ? ' lock' : ''));
+        document.getElementById('ivl-cond-title').innerHTML =
+            '<span>' + esc(tName) + ' · ' + esc(targetLabel) + '（第 ' + S.step + ' 场视角）</span>' +
+            '<span class="' + pillCls + '">' + esc(cell.p) + '</span>';
+
+        var oppList = (td.ow || []).map(function (mi) {
+            var m = cond.m[mi];
+            if (!m) return '';
+            return m[0].toUpperCase() === tName.toUpperCase() ? ('vs ' + m[1]) : ('vs ' + m[0]);
+        }).filter(Boolean);
+        var sub = '当前 ' + td.mw + ' 胜，剩余 ' + td.rem + ' 场（最终胜场区间 ' + td.mw + '–' + td.xw + ' 胜）';
+        if (oppList.length) sub += ' · 对手：' + oppList.join('、');
+        document.getElementById('ivl-cond-sub').textContent = sub;
+
+        var tabsHtml = '';
+        for (var gi = 0; gi < season.groups.length; gi++) {
+            var gc = td.g[gi];
+            tabsHtml += '<button type="button" class="cond-pill' +
+                (kind === 'g' && idx === gi ? ' active' : '') + (gc && gc.k === 'impossible' ? ' imp' : '') +
+                '" data-cm="g" data-ci="' + gi + '">' + esc(season.groups[gi].name) + '</button>';
+        }
+        for (var ri = 0; ri < 10; ri++) {
+            var rc = td.r[ri];
+            tabsHtml += '<button type="button" class="cond-pill' +
+                (kind === 'r' && idx === ri ? ' active' : '') + (rc && rc.k === 'impossible' ? ' imp' : '') +
+                '" data-cm="r" data-ci="' + ri + '">第' + (ri + 1) + '名</button>';
+        }
+        var tabsEl = document.getElementById('ivl-cond-tabs');
+        tabsEl.innerHTML = tabsHtml;
+        var tabBtns = tabsEl.querySelectorAll('.cond-pill');
+        for (var tb = 0; tb < tabBtns.length; tb++) {
+            tabBtns[tb].onclick = (function (cm, ci) {
+                return function () { openModal(tIdx, cm, ci); };
+            })(tabBtns[tb].getAttribute('data-cm'), parseInt(tabBtns[tb].getAttribute('data-ci'), 10));
+        }
+
+        var h = '';
+        if (cell.k === 'impossible') {
+            h += '<div class="cond-sec"><div class="cond-sec-title">数学不可达</div>' +
+                 '<div class="cond-box imp">' + esc(cell.m || '') + '</div></div>';
+        } else if (cell.k === 'locked') {
+            h += '<div class="cond-sec"><div class="cond-sec-title">已完全锁定</div>' +
+                 '<div class="cond-box lock">' + esc(cell.m || '') + '</div></div>';
+        } else if (cell.k === 'rare') {
+            h += '<div class="cond-sec"><div class="cond-sec-title">极低概率场景</div>' +
+                 '<div class="cond-box">' + esc(cell.m || '') + '</div></div>';
+        } else {
+            if (cell.n && cell.n.length) {
+                h += '<div class="cond-sec"><div class="cond-sec-title">必要门槛（几乎所有达成路径均需满足）</div><div class="cond-nec-list">';
+                for (var ni = 0; ni < cell.n.length; ni++) h += '<span class="cond-nec-chip">' + esc(cell.n[ni]) + '</span>';
+                h += '</div></div>';
+            }
+            if (cell.pt && cell.pt.length) {
+                h += '<div class="cond-sec"><div class="cond-sec-title">主要达成路径</div>';
+                for (var pi = 0; pi < cell.pt.length; pi++) {
+                    var pt = cell.pt[pi];
+                    var bCls = pt.s ? 'sure' : 'near';
+                    var bTxt = pt.s ? '必然达成 (≥99.9%)' : ('大概率 (' + pt.hr.toFixed(1) + '%)');
+                    h += '<div class="cond-path-card"><div class="cond-path-top">' +
+                         '<span class="cond-path-text">' + esc(pt.t) + '</span>' +
+                         '<span class="cond-badge ' + bCls + '">' + bTxt + '</span></div>' +
+                         '<div class="cond-path-meta">该条件出现概率 ' + pt.cp.toFixed(1) + '% · 满足后达成概率 ' + pt.hr.toFixed(1) + '%</div></div>';
+                }
+                if (cell.res && cell.res >= 0.1) {
+                    h += '<div class="cond-res">其余复杂耦合/小分细枝合计贡献 ' + cell.res.toFixed(1) + '%</div>';
+                }
+                h += '</div>';
+            }
+            if (cell.lv && cell.lv.length) {
+                h += '<div class="cond-sec"><div class="cond-sec-title">关键剩余对局影响</div>';
+                for (var li = 0; li < cell.lv.length; li++) {
+                    var lv = cell.lv[li];
+                    var mp = cond.m[lv.i] || ['A', 'B'];
+                    var wA = Math.max(2, Math.min(100, lv.a)).toFixed(1);
+                    var wB = Math.max(2, Math.min(100, lv.b)).toFixed(1);
+                    h += '<div class="cond-lev-row"><div class="cond-lev-head"><span>' + esc(mp[0]) + ' vs ' + esc(mp[1]) +
+                         '</span><span>影响度 ±' + lv.d.toFixed(1) + '%</span></div><div class="cond-lev-bars">' +
+                         '<div class="cond-lev-side">' + esc(mp[0]) + ' 胜 → <strong>' + lv.a.toFixed(1) + '%</strong>' +
+                         '<div class="cond-lev-bar-bg"><div class="cond-lev-bar-fill" style="width:' + wA + '%"></div></div></div>' +
+                         '<div class="cond-lev-side">' + esc(mp[1]) + ' 胜 → <strong>' + lv.b.toFixed(1) + '%</strong>' +
+                         '<div class="cond-lev-bar-bg"><div class="cond-lev-bar-fill" style="width:' + wB + '%"></div></div></div>' +
+                         '</div></div>';
+                }
+                h += '</div>';
+            }
+            if (cell.dm && cell.dm.length) {
+                h += '<div class="cond-sec"><div class="cond-sec-title">触发即基本无缘</div>';
+                for (var di = 0; di < cell.dm.length; di++) {
+                    var dm = cell.dm[di];
+                    h += '<div class="cond-path-card"><div class="cond-path-top">' +
+                         '<span class="cond-path-text">' + esc(dm.t) + '</span>' +
+                         '<span class="cond-badge doom">基本无缘</span></div>' +
+                         '<div class="cond-path-meta">发生概率 ' + dm.cp.toFixed(1) + '%</div></div>';
+                }
+                h += '</div>';
+            }
+        }
+        document.getElementById('ivl-cond-body').innerHTML = h;
+        document.getElementById('ivl-cond-foot').textContent = season.condSamples > 0
+            ? ('主概率来自当前帧 ' + season.simCount.toLocaleString() + ' 次模拟；条件与对局影响基于 ' +
+               season.condSamples.toLocaleString() + ' 次样本挖掘，不可达结论为严格数学推导。')
+            : '当前未开启条件样本挖掘。';
+
+        document.getElementById('ivl-cond-backdrop').classList.add('open');
+        document.body.style.overflow = 'hidden';
+    }
+
+    /* ---------- 播放控制 ---------- */
+    function stopPlay() {
+        S.playing = false;
+        if (S.timer) { clearInterval(S.timer); S.timer = null; }
+        var pb = document.getElementById('btn-play');
+        if (pb) pb.textContent = '▶ 播放';
+    }
+
+    function setStep(k, fromScrub) {
+        var season = curSeason();
+        if (!season) return;
+        k = Math.max(0, Math.min(season.finished, Math.round(k)));
+        if (k === S.step && !fromScrub) return;
+        if (S.modal && S.modal.step !== k) closeModal();
+        S.step = k;
+        renderAll();
+    }
+
+    function startPlay() {
+        var season = curSeason();
+        if (!season) return;
+        if (S.step >= season.finished) S.step = 0;
+        stopPlay();
+        S.playing = true;
+        var pb = document.getElementById('btn-play');
+        if (pb) pb.textContent = '⏸ 暂停';
+        var interval = Math.max(90, Math.round(720 / S.speed));
+        S.timer = setInterval(function () {
+            var ss = curSeason();
+            if (!ss || S.step >= ss.finished) {
+                stopPlay();
+                return;
+            }
+            setStep(S.step + 1);
+            if (S.step >= ss.finished) stopPlay();
+        }, interval);
+        renderAll();
+    }
+
+    function switchSeason(id, wantedStep) {
+        stopPlay();
+        closeModal();
+        S.seasonId = id;
+        S.hoverTeam = -1;
+        S.pinnedTeams = [];
+        renderNav();
+        return loadSeason(id).then(function (season) {
+            if (wantedStep != null) S.step = Math.max(0, Math.min(season.finished, wantedStep));
+            else S.step = season.finished;
+            renderAll();
+            return season;
+        });
+    }
+
+    /* ---------- 事件绑定 ---------- */
+    document.getElementById('season-nav').addEventListener('click', function (ev) {
+        var btn = ev.target.closest('.season-pill');
+        if (!btn) return;
+        var sid = btn.getAttribute('data-sid');
+        if (sid && sid !== S.seasonId) switchSeason(sid, null);
+    });
+
+    document.getElementById('mode-seg').addEventListener('click', function (ev) {
+        var btn = ev.target.closest('.mode-btn');
+        if (!btn) return;
+        var m = btn.getAttribute('data-mode');
+        if (m && m !== S.mode) {
+            S.mode = m;
+            if (S.modal) closeModal();
+            renderAll();
+        }
+    });
+
+    document.getElementById('delta-toggle-input').addEventListener('change', function (ev) {
+        S.showDelta = Boolean(ev.target.checked);
+        document.body.classList.toggle('show-delta', S.showDelta);
+    });
+
+    document.getElementById('spoiler-toggle').addEventListener('change', function (ev) {
+        S.showSpoiler = Boolean(ev.target.checked);
+        renderAll();
+    });
+
+    document.getElementById('metric-tabs').addEventListener('click', function (ev) {
+        var btn = ev.target.closest('.pill-btn');
+        if (!btn) return;
+        var met = btn.getAttribute('data-metric');
+        if (met && met !== S.metric) {
+            S.metric = met;
+            renderAll();
+        }
+    });
+
+    document.getElementById('sort-exp-btn').onclick = function () { S.groupSort = 'exp'; renderAll(); };
+    document.getElementById('sort-cur-btn').onclick = function () { S.groupSort = 'cur'; renderAll(); };
+
+    document.getElementById('team-legend').addEventListener('mouseover', function (ev) {
+        var chip = ev.target.closest('.tchip');
+        if (!chip) return;
+        var ti = parseInt(chip.getAttribute('data-tidx'), 10);
+        if (ti !== S.hoverTeam) {
+            S.hoverTeam = ti;
+            var season = curSeason();
+            if (season) renderTrajectoryChart(season, season.modes[S.mode].frames);
+        }
+    });
+    document.getElementById('team-legend').addEventListener('mouseleave', function () {
+        if (S.hoverTeam !== -1) {
+            S.hoverTeam = -1;
+            var season = curSeason();
+            if (season) renderTrajectoryChart(season, season.modes[S.mode].frames);
+        }
+    });
+    document.getElementById('team-legend').addEventListener('click', function (ev) {
+        if (ev.target.id === 'clear-pins-btn') {
+            S.pinnedTeams = [];
+            renderAll();
+            return;
+        }
+        var chip = ev.target.closest('.tchip');
+        if (!chip) return;
+        var ti = parseInt(chip.getAttribute('data-tidx'), 10);
+        var idx = S.pinnedTeams.indexOf(ti);
+        if (idx >= 0) S.pinnedTeams.splice(idx, 1);
+        else S.pinnedTeams.push(ti);
+        var season = curSeason();
+        if (season) renderTrajectoryChart(season, season.modes[S.mode].frames);
+    });
+
+    // SVG 曲线图直接点击/拖动时间定位
+    var svgEl = document.getElementById('traj-svg');
+    var svgDragging = false;
+    function scrubSvgAtClientX(clientX) {
+        var season = curSeason();
+        if (!season) return;
+        var rect = svgEl.getBoundingClientRect ? svgEl.getBoundingClientRect() : { left: 0, width: chartGeom.W };
+        var w = rect.width || chartGeom.W;
+        var vbX = ((clientX - rect.left) / w) * chartGeom.W;
+        var ratio = (vbX - chartGeom.X0) / Math.max(1, chartGeom.X1 - chartGeom.X0);
+        ratio = Math.max(0, Math.min(1, ratio));
+        setStep(Math.round(ratio * season.finished), true);
+    }
+    var resizeRaf = 0;
+    window.addEventListener('resize', function () {
+        if (resizeRaf) return;
+        var raf = window.requestAnimationFrame || function (cb) { return setTimeout(cb, 16); };
+        resizeRaf = raf(function () {
+            resizeRaf = 0;
+            var season = curSeason();
+            if (season) renderTrajectoryChart(season, season.modes[S.mode].frames);
+        });
+    });
+    var svgTouch = null;
+    svgEl.addEventListener('pointerdown', function (ev) {
+        if (ev.pointerType === 'touch') {
+            svgTouch = { x: ev.clientX, y: ev.clientY, mode: 'pending' };
+            return;
+        }
+        stopPlay();
+        svgDragging = true;
+        document.body.classList.add('is-scrubbing');
+        scrubSvgAtClientX(ev.clientX);
+    });
+    window.addEventListener('pointermove', function (ev) {
+        if (svgTouch) {
+            if (svgTouch.mode === 'scroll') return;
+            var dx = Math.abs(ev.clientX - svgTouch.x);
+            var dy = Math.abs(ev.clientY - svgTouch.y);
+            if (svgTouch.mode === 'pending') {
+                if (dy > 8 && dy >= dx) { svgTouch.mode = 'scroll'; return; }
+                if (dx > 10 && dx > dy * 1.2) {
+                    svgTouch.mode = 'scrub';
+                    stopPlay();
+                    document.body.classList.add('is-scrubbing');
+                }
+            }
+            if (svgTouch.mode === 'scrub') scrubSvgAtClientX(ev.clientX);
+            return;
+        }
+        if (svgDragging) scrubSvgAtClientX(ev.clientX);
+    });
+    window.addEventListener('pointerup', function (ev) {
+        if (svgTouch) {
+            if (svgTouch.mode === 'pending') {
+                stopPlay();
+                scrubSvgAtClientX(ev.clientX);
+            }
+            svgTouch = null;
+            document.body.classList.remove('is-scrubbing');
+        }
+        if (svgDragging) {
+            svgDragging = false;
+            document.body.classList.remove('is-scrubbing');
+        }
+    });
+    window.addEventListener('pointercancel', function () {
+        svgTouch = null;
+        svgDragging = false;
+        document.body.classList.remove('is-scrubbing');
+    });
+
+    // 底部时间条
+    var sliderEl = document.getElementById('tl-slider');
+    sliderEl.addEventListener('pointerdown', function () {
+        stopPlay();
+        document.body.classList.add('is-scrubbing');
+    });
+    sliderEl.addEventListener('input', function () {
+        stopPlay();
+        document.body.classList.add('is-scrubbing');
+        setStep(parseInt(sliderEl.value, 10) || 0, true);
+    });
+    sliderEl.addEventListener('change', function () {
+        document.body.classList.remove('is-scrubbing');
+    });
+    window.addEventListener('pointerup', function () {
+        document.body.classList.remove('is-scrubbing');
+    });
+    document.getElementById('btn-play').onclick = function () {
+        if (S.playing) stopPlay();
+        else startPlay();
+    };
+    document.getElementById('btn-start').onclick = function () { stopPlay(); setStep(0); };
+    document.getElementById('btn-prev').onclick = function () { stopPlay(); setStep(S.step - 1); };
+    document.getElementById('btn-next').onclick = function () { stopPlay(); setStep(S.step + 1); };
+    document.getElementById('btn-prev-day').onclick = function () {
+        stopPlay();
+        var season = curSeason();
+        if (!season || S.step <= 0) return;
+        var md = season.matches[S.step - 1].md;
+        var k = S.step - 1;
+        while (k > 0 && season.matches[k - 1].md === md) k--;
+        setStep(k);
+    };
+    document.getElementById('btn-next-day').onclick = function () {
+        stopPlay();
+        var season = curSeason();
+        if (!season || S.step >= season.finished) return;
+        var targetMd = season.matches[S.step].md;
+        var k = S.step;
+        while (k < season.finished && season.matches[k].md === targetMd) k++;
+        setStep(k);
+    };
+    document.getElementById('btn-sprint').onclick = function () {
+        stopPlay();
+        var season = curSeason();
+        if (!season) return;
+        setStep(Math.min(season.finished, Math.max(0, season.total - season.condSprint)));
+    };
+    document.getElementById('btn-end').onclick = function () {
+        stopPlay();
+        var season = curSeason();
+        if (season) setStep(season.finished);
+    };
+    document.getElementById('tl-speed').addEventListener('click', function (ev) {
+        var btn = ev.target.closest('button');
+        if (!btn) return;
+        S.speed = parseFloat(btn.getAttribute('data-s')) || 1;
+        if (S.playing) startPlay();
+        else renderAll();
+    });
+
+    // 冲刺期按钮与单元格弹窗点击
+    document.addEventListener('click', function (ev) {
+        var jump = ev.target.closest('[data-jump]');
+        if (jump) {
+            stopPlay();
+            setStep(parseInt(jump.getAttribute('data-jump'), 10) || 0);
+            return;
+        }
+        var td = ev.target.closest('td.cond-clickable');
+        if (td) {
+            openModal(
+                parseInt(td.getAttribute('data-cond-team'), 10),
+                td.getAttribute('data-cond-mode'),
+                parseInt(td.getAttribute('data-cond-idx'), 10)
+            );
+        }
+    });
+    document.getElementById('ivl-cond-close').onclick = closeModal;
+    document.getElementById('ivl-cond-backdrop').addEventListener('click', function (ev) {
+        if (ev.target === document.getElementById('ivl-cond-backdrop')) closeModal();
+    });
+
+    // 队伍统计表视图切换 & 排序
+    document.querySelector('.stat-view-toggle').addEventListener('click', function (ev) {
+        var btn = ev.target.closest('.stat-view-btn');
+        if (!btn) return;
+        S.statView = btn.getAttribute('data-view');
+        renderAll();
+    });
+    document.getElementById('stats-thead').addEventListener('click', function (ev) {
+        var th = ev.target.closest('th[data-col]');
+        if (!th) return;
+        var col = parseInt(th.getAttribute('data-col'), 10);
+        var kind = th.getAttribute('data-sort-type');
+        if (S.statSortCol === col) S.statSortDesc = !S.statSortDesc;
+        else { S.statSortCol = col; S.statSortDesc = (kind === 'num'); }
+        renderAll();
+    });
+
+    // 键盘快捷键
+    document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape' && document.getElementById('ivl-cond-backdrop').classList.contains('open')) {
+            closeModal();
+            return;
+        }
+        if (ev.key === ' ' && ev.target.tagName !== 'BUTTON' && ev.target.tagName !== 'INPUT') {
+            ev.preventDefault();
+            if (S.playing) stopPlay(); else startPlay();
+        } else if (ev.key === 'ArrowLeft') {
+            stopPlay(); setStep(S.step - 1);
+        } else if (ev.key === 'ArrowRight') {
+            stopPlay(); setStep(S.step + 1);
+        }
+    });
+
+    // 暴露轻量调试/自动化测试钩子（仅只读与显式动作）
+    window.__IVL_TIMELINE_APP__ = {
+        getState: function () { return S; },
+        switchSeason: switchSeason,
+        setStep: setStep,
+        setMode: function (m) { S.mode = m; if (S.modal) closeModal(); renderAll(); },
+        setMetric: function (met) { S.metric = met; renderAll(); },
+        setGroupSort: function (gs) { S.groupSort = gs; renderAll(); },
+        openModal: openModal,
+        closeModal: closeModal,
+        getCurrentSeason: curSeason
+    };
+
+    // 初始化
+    parseHash();
+    renderNav();
+    var initStep = S.step > 0 ? S.step : null;
+    switchSeason(S.seasonId, initStep);
+})();
+</script>
+</body>
+</html>

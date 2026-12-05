@@ -650,18 +650,27 @@ void simBo3(const double statA[6], const double statB[6], MatchResult& res) {
     }
 }
 
-// 摊平成前缀和：热点里一次比较即可抽样
+// 摊平成前缀和：热点里一次比较即可抽样（若传入 i > j，对称映射上三角 res[j][i]，杜绝读到全零下三角）
 void flattenCumulative(const ResultTable& res, const MatchList& matches, CumTable out) {
     for (const auto& m : matches) {
         const int i = m.first, j = m.second;
         int idx = 0;
         double acc = 0.0;
-        for (int a = 0; a < kNb; ++a)
-            for (int b = 0; b < kRounds; ++b)
-                for (int c = 0; c < kDetails; ++c) {
-                    acc += res[i][j][a][b][c];
-                    out[i][j][idx++] = acc;
-                }
+        if (i <= j) {
+            for (int a = 0; a < kNb; ++a)
+                for (int b = 0; b < kRounds; ++b)
+                    for (int c = 0; c < kDetails; ++c) {
+                        acc += res[i][j][a][b][c];
+                        out[i][j][idx++] = acc;
+                    }
+        } else {
+            for (int a = 0; a < kNb; ++a)
+                for (int b = 0; b < kRounds; ++b)
+                    for (int c = 0; c < kDetails; ++c) {
+                        acc += res[j][i][1 - a][(kRounds - 1) - b][(kDetails - 1) - c];
+                        out[i][j][idx++] = acc;
+                    }
+        }
     }
 }
 
@@ -1321,7 +1330,8 @@ void refineReachableExact(const ScoreArray nowScore,
 
 ReachResult computeReachable(const ScoreArray nowScore,
                              const MatchList& matches,
-                             const RankMatrix* simHits = nullptr)
+                             const RankMatrix* simHits = nullptr,
+                             std::size_t stateCap = kReachStateCap)
 {
     using namespace reach_detail;
     ReachResult out;
@@ -1380,8 +1390,8 @@ ReachResult computeReachable(const ScoreArray nowScore,
         }
         std::sort(next.begin(), next.end());
         next.erase(std::unique(next.begin(), next.end()), next.end());
-        if (next.size() > kReachStateCap) {
-            // 状态数超 200 万上限时自动启用层次 3（最大流 + 小分界兜底）
+        if (next.size() > stateCap) {
+            // 状态数超上限时自动启用层次 3（最大流 + 小分界兜底）
             return computeReachableMaxFlow(nowScore, matches);
         }
         cur.swap(next);
@@ -1699,6 +1709,7 @@ std::string formatCount(std::int64_t n) {
 }  // namespace ivl
 
 #include "cond.hpp"
+#include "timeline.hpp"
 
 namespace ivl {
 
@@ -2948,6 +2959,9 @@ struct Options {
     std::string data = kDefaultData;
     std::string matches = kDefaultMatches;
     std::string scores = "";         // 空 = 按默认规则找 now_score.json
+    std::string timelineIn = "";     // --timeline <in> 时间轴批处理模式
+    int condSprint = 15;             // --cond-sprint <N>
+    int condSamples = 64000;         // --cond-samples <N>
     std::int64_t sim = 100000;
     int threads = 0;                 // 0 = 自动
     std::uint64_t seed = 20260101ull;
@@ -3006,6 +3020,9 @@ void printUsage() {
         "  --out <路径>          报告输出路径（默认 cpp\\out\\ivl_prediction_report.html）\n"
         "  --no-diff             跳过与 .bak 基准的二次对比模拟（提速一半）\n"
         "  --no-cond             跳过 HTML 报告里的「点击格子看达成条件」挖掘\n"
+        "  --timeline <路径>     时间轴批处理模式（读取 *.tl.in，写出 JSON 数据包）\n"
+        "  --cond-sprint <N>     时间轴模式下为最后 N 场挖掘条件弹窗（0 关闭，默认 15）\n"
+        "  --cond-samples <N>    时间轴模式下条件挖掘样本数（默认 64000）\n"
         "  --selftest            自检：概率归一/累积分布/可复现/统计收敛/赛程校验\n"
         "  --bench               单线程 vs 多线程耗时对比\n"
         "  --no-pause            结束时不等按键（默认只在双击运行时等）\n"
@@ -3050,6 +3067,30 @@ bool parseArgs(int argc, char** argv, Options& opt, Specified& spec, int& exitCo
             if (!v) return false;
             opt.scores = v;
             spec.scores = true;
+        } else if (a == "--timeline") {
+            const char* v = needValue(i, "--timeline");
+            if (!v) return false;
+            opt.timelineIn = v;
+        } else if (a == "--cond-sprint") {
+            const char* v = needValue(i, "--cond-sprint");
+            if (!v) return false;
+            long long parsedSprint = 0;
+            if (!parseIntStrict(v, parsedSprint) || parsedSprint < 0) {
+                std::cerr << "参数 --cond-sprint 必须是非负整数\n";
+                exitCode = 2;
+                return false;
+            }
+            opt.condSprint = static_cast<int>(parsedSprint);
+        } else if (a == "--cond-samples") {
+            const char* v = needValue(i, "--cond-samples");
+            if (!v) return false;
+            long long parsedSamples = 0;
+            if (!parseIntStrict(v, parsedSamples) || parsedSamples < 64) {
+                std::cerr << "参数 --cond-samples 必须 ≥ 64\n";
+                exitCode = 2;
+                return false;
+            }
+            opt.condSamples = static_cast<int>(parsedSamples);
         } else if (a == "--sim") {
             const char* v = needValue(i, "--sim");
             if (!v) return false;
@@ -3965,6 +4006,25 @@ int selfTest(const Options& opt, int& checks, int& failures) {
         report("条件挖掘引擎 140 格完整且语义自洽", ok, ok ? detail.str() : badReason);
     }
 
+    // --- 15. 时间轴多赛制分组 & 降采样条件挖掘 + stateCap 可达性 ---
+    {
+        const SimOutput probe = runSimulation(cum, matches, scores, 100000, 8, opt.seed);
+        const ReachResult rCap = computeReachable(scores, matches, &probe.rankTable, 200000);
+        const std::vector<CondGroupDef> fmt6Groups = {
+            {0, 3, "胜者组（前 4 名）"},
+            {4, 5, "败者组（第 5–6 名）"},
+            {6, 9, "淘汰区（第 7–10 名）"},
+        };
+        const ConditionReport cond6 = analyzeConditions(cum, matches, scores, probe.rankTable, rCap,
+                                                        100000, "100k", opt.seed, fmt6Groups, 6400);
+        bool ok6 = cond6.enabled && cond6.samples == 6400 && rCap.analyzed;
+        for (int t = 0; t < nTeams && ok6; ++t) {
+            if (cond6.teams[static_cast<std::size_t>(t)].groups.size() != 3) ok6 = false;
+        }
+        report("时间轴 3 分组赛制(fmt_6)与降采样条件引擎自洽", ok6,
+               ok6 ? "30 分组格 + 100 名次格, samples=6400" : "分组数或样本数不匹配");
+    }
+
     return failures == 0 ? 0 : 1;
 }
 
@@ -4007,6 +4067,12 @@ int main(int argc, char** argv) {
     Specified spec;
     int exitCode = 0;
     if (!parseArgs(argc, argv, opt, spec, exitCode)) return exitCode;
+
+    if (!opt.timelineIn.empty()) {
+        const std::string tlOut = spec.out ? opt.out : std::string("timeline_out.json");
+        return runTimelineMode(opt.timelineIn, tlOut, opt.sim, opt.threads, opt.seed,
+                               opt.condSprint, opt.condSamples);
+    }
 
     // 载入联赛（队名/统计全部来自 stats.txt）
     const std::string dataPath = resolveDataFile(opt.data);

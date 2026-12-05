@@ -54,13 +54,28 @@ struct CellCondition {
     std::vector<CondLeverage> leverage;
 };
 
+struct CondGroupDef {
+    int lo = 0;
+    int hi = 0;
+    std::string label;
+};
+
+inline std::vector<CondGroupDef> defaultCondGroups() {
+    return {
+        {0, 3, "胜者组（前 4 名）"},
+        {4, 5, "附加组A（第 5–6 名）"},
+        {6, 7, "附加组B（第 7–8 名）"},
+        {8, 9, "淘汰区（第 9–10 名）"},
+    };
+}
+
 struct TeamConditions {
     std::string nameUpper;
     int remCount = 0;
     int minW     = 0;
     int maxW     = 0;
     std::vector<int> ownMatchIndices;
-    std::array<CellCondition, 4> groups;
+    std::vector<CellCondition> groups;
     std::array<CellCondition, kTeams> ranks;
 };
 
@@ -151,7 +166,8 @@ inline std::string joinNames(const std::vector<std::string>& items, std::size_t 
     return out;
 }
 
-inline std::string fmtGoalName(int loP, int hiP) {
+inline std::string fmtGoalName(int loP, int hiP, const std::string& overrideLabel = {}) {
+    if (!overrideLabel.empty()) return overrideLabel;
     if (loP == 0 && hiP == 3) return "胜者组（前 4 名）";
     if (loP == 4 && hiP == 5) return "附加组A（第 5–6 名）";
     if (loP == 6 && hiP == 7) return "附加组B（第 7–8 名）";
@@ -172,27 +188,30 @@ struct CondWorld {
 inline CondWorld buildCondWorld(const CumTable cum,
                                 const MatchList& matches,
                                 const ScoreArray nowScore,
-                                std::uint64_t seed)
+                                std::uint64_t seed,
+                                int condSamples = kCondSamples)
 {
     CondWorld w;
-    w.sims  = kCondSamples;
-    w.words = kCondWords;
+    if (condSamples < 64) condSamples = 64;
+    condSamples = ((condSamples + 63) / 64) * 64;
+    w.sims  = condSamples;
+    w.words = condSamples / 64;
     const int nMatches = static_cast<int>(matches.size());
 
     for (int t = 0; t < kTeams; ++t) {
         for (int p = 0; p < kTeams; ++p)
-            w.rankBits[t][p].assign(static_cast<std::size_t>(kCondWords), 0ULL);
-        w.net[t].resize(static_cast<std::size_t>(kCondSamples));
-        w.ownWins[t].resize(static_cast<std::size_t>(kCondSamples));
+            w.rankBits[t][p].assign(static_cast<std::size_t>(w.words), 0ULL);
+        w.net[t].resize(static_cast<std::size_t>(w.sims));
+        w.ownWins[t].resize(static_cast<std::size_t>(w.sims));
     }
     w.matchWinA.assign(static_cast<std::size_t>(nMatches),
-                       std::vector<std::uint64_t>(static_cast<std::size_t>(kCondWords), 0ULL));
+                       std::vector<std::uint64_t>(static_cast<std::size_t>(w.words), 0ULL));
 
     const std::vector<CompactMatch> compact = buildCompactMatches(cum, matches);
     const CompactMatch* compactPtr = compact.data();
     Rng rng(seed ^ 0xC0AD1710ull);
 
-    for (int s = 0; s < kCondSamples; ++s) {
+    for (int s = 0; s < w.sims; ++s) {
         int score[kTeams][4];
         std::memcpy(score, nowScore, sizeof(score));
 
@@ -311,12 +330,20 @@ inline std::string joinAtoms(const std::vector<CondAtom>& atoms) {
 }
 
 inline std::vector<CondSplit> buildSplitsForTeam(const CondWorld& w,
+                                                 const ScoreArray nowScore,
                                                  const MatchList& matches,
                                                  const int rem[kTeams],
                                                  int team)
 {
     std::vector<CondSplit> splits;
     const int nMatches = static_cast<int>(matches.size());
+    const int minWT = nowScore[team][0];
+    const int maxWT = nowScore[team][0] + rem[team];
+    auto isDirectRival = [&](int u) -> bool {
+        const int minWU = nowScore[u][0];
+        const int maxWU = nowScore[u][0] + rem[u];
+        return maxWU >= minWT && minWU <= maxWT;
+    };
 
     // 1) 净胜局门槛（去重后最多取 20 档）
     std::vector<int> netVals(w.net[team].begin(), w.net[team].end());
@@ -381,15 +408,19 @@ inline std::vector<CondSplit> buildSplitsForTeam(const CondWorld& w,
         }
     }
 
-    // 3) 其他队伍至少输 k 场 / 全胜
+    // 3) 其他队伍至少输 k 场 / 全胜（仅对剩余 >= 2 场的队伍生成汇总条件；剩余 1 场直接用下方单场对局表述更直观）
     for (int other = 0; other < kTeams; ++other) {
-        if (other == team || rem[other] == 0) continue;
+        if (other == team || rem[other] < 2) continue;
         const int rOther = rem[other];
+        const bool rival = isDirectRival(other);
         for (int k = 1; k <= rOther; ++k) {
             CondSplit sp;
             if (k == 1) {
                 sp.posText = upper(teamName(other)) + " 至少输 1 场";
                 sp.negText = upper(teamName(other)) + " 全胜";
+            } else if (k == rOther) {
+                sp.posText = upper(teamName(other)) + " 全输";
+                sp.negText = upper(teamName(other)) + " 至少赢 1 场";
             } else {
                 sp.posText = upper(teamName(other)) + " 至少输 " + std::to_string(k) + " 场";
                 sp.negText = upper(teamName(other)) + " 最多输 " + std::to_string(k - 1) + " 场";
@@ -397,7 +428,7 @@ inline std::vector<CondSplit> buildSplitsForTeam(const CondWorld& w,
             sp.layer   = SplitLayer::Rival;
             sp.keyType = 2;
             sp.keyId   = other;
-            sp.bonus   = 1.12;
+            sp.bonus   = rival ? 1.12 : 0.85;
             sp.pos.assign(static_cast<std::size_t>(w.words), 0ULL);
             for (int s = 0; s < w.sims; ++s) {
                 const int losses = rOther - static_cast<int>(w.ownWins[other][static_cast<std::size_t>(s)]);
@@ -410,18 +441,32 @@ inline std::vector<CondSplit> buildSplitsForTeam(const CondWorld& w,
         }
     }
 
-    // 4) 其他对局单场胜负
+    // 4) 其他对局单场胜负（若仅一方与本队存在胜场竞争，则以直接竞争对手为主语，表述更直观）
     for (int m = 0; m < nMatches; ++m) {
         const int a = matches[static_cast<std::size_t>(m)].first;
         const int b = matches[static_cast<std::size_t>(m)].second;
         if (a == team || b == team) continue;
+        const bool aRival = isDirectRival(a);
+        const bool bRival = isDirectRival(b);
+        const std::string nameA = upper(teamName(a));
+        const std::string nameB = upper(teamName(b));
         CondSplit sp;
-        sp.posText = upper(teamName(a)) + " 击败 " + upper(teamName(b));
-        sp.negText = upper(teamName(b)) + " 击败 " + upper(teamName(a));
+        if (aRival && !bRival) {
+            sp.posText = nameA + " 击败 " + nameB;
+            sp.negText = nameA + " 输给 " + nameB;
+            sp.bonus   = 1.05;
+        } else if (!aRival && bRival) {
+            sp.posText = nameB + " 输给 " + nameA;
+            sp.negText = nameB + " 击败 " + nameA;
+            sp.bonus   = 1.05;
+        } else {
+            sp.posText = nameA + " 击败 " + nameB;
+            sp.negText = nameB + " 击败 " + nameA;
+            sp.bonus   = (aRival && bRival) ? 1.08 : 0.90;
+        }
         sp.layer   = SplitLayer::Rival;
         sp.keyType = 3;
         sp.keyId   = m;
-        sp.bonus   = 1.0;
         sp.pos     = w.matchWinA[static_cast<std::size_t>(m)];
         const int cnt = countBits(sp.pos);
         const double share = static_cast<double>(std::min(cnt, w.sims - cnt)) / static_cast<double>(w.sims);
@@ -432,6 +477,7 @@ inline std::vector<CondSplit> buildSplitsForTeam(const CondWorld& w,
 
 struct TreeCollector {
     int sims = kCondSamples;
+    int minLeaf = kMinLeaf;
     const std::vector<std::uint64_t>& hit;
     std::vector<CondPath> paths;
     std::vector<double> contributions;
@@ -453,7 +499,10 @@ struct TreeCollector {
     std::vector<DeadItem> dead;
 
     TreeCollector(int s, int words, const std::vector<std::uint64_t>& h)
-        : sims(s), hit(h), covered(static_cast<std::size_t>(words), 0ULL) {}
+        : sims(s),
+          minLeaf(s == kCondSamples ? kMinLeaf : std::max(20, (s * 3) / 5000)),
+          hit(h),
+          covered(static_cast<std::size_t>(words), 0ULL) {}
 
     void addPath(const std::vector<CondAtom>& atoms, const std::vector<std::uint64_t>& mask) {
         const int c = countBits(mask);
@@ -462,7 +511,7 @@ struct TreeCollector {
         const double pPct = static_cast<double>(c) / static_cast<double>(sims) * 100.0;
         const double rPct = static_cast<double>(h) / static_cast<double>(c) * 100.0;
         CondPath cp;
-        cp.text        = joinAtoms(atoms);
+        cp.text        = atoms.empty() ? std::string("赛程已结束") : joinAtoms(atoms);
         cp.condProbPct = pPct;
         cp.hitRatePct  = rPct;
         cp.certain     = (static_cast<double>(h) / static_cast<double>(c)) >= kSureRate;
@@ -482,10 +531,10 @@ struct TreeCollector {
 inline double scoreSplit(const std::vector<std::uint64_t>& node,
                          const std::vector<std::uint64_t>& hit,
                          const CondSplit& sp,
-                         int c, int h, int nl)
+                         int c, int h, int nl, int minLeaf)
 {
     const int nr = c - nl;
-    if (nl < kMinLeaf || nr < kMinLeaf) return -1.0;
+    if (nl < minLeaf || nr < minLeaf) return -1.0;
 
     const int hl = countAnd3(node, sp.pos, hit);
     const int hr = h - hl;
@@ -510,7 +559,7 @@ inline void growTree(const std::vector<std::uint64_t>& node,
                      TreeCollector& col)
 {
     const int c = countBits(node);
-    if (c < kMinLeaf) return;
+    if (c < col.minLeaf) return;
     const int h = countAnd(node, col.hit);
     if (h == 0) {
         const std::vector<CondAtom> expanded = expandAtoms(conds, hasLo, lo, hasHi, hi);
@@ -548,7 +597,7 @@ inline void growTree(const std::vector<std::uint64_t>& node,
         }
         const int nl = countAnd(node, sp.pos);
         if (nl == c || nl == 0) continue;
-        const double sc = scoreSplit(node, col.hit, sp, c, h, nl);
+        const double sc = scoreSplit(node, col.hit, sp, c, h, nl, col.minLeaf);
         if (sc > bestScore) {
             bestScore = sc;
             bestIdx = si;
@@ -598,7 +647,8 @@ inline std::string buildImpossibleMsg(const ScoreArray nowScore,
                                       const MatchList& matches,
                                       const ReachResult& reach,
                                       const int rem[kTeams],
-                                      int t, int loP, int hiP)
+                                      int t, int loP, int hiP,
+                                      const std::string& goalLabel = {})
 {
     const int minW = nowScore[t][0];
     const int maxW = nowScore[t][0] + rem[t];
@@ -634,9 +684,10 @@ inline std::string buildImpossibleMsg(const ScoreArray nowScore,
         }
     }
 
+    const std::string gName = fmtGoalName(loP, hiP, goalLabel);
     std::ostringstream os;
     if (matches.empty()) {
-        os << "剩余赛程已全部结束，当前锁定第 " << (minReach + 1) << " 名，无法进入" << fmtGoalName(loP, hiP) << "。";
+        os << "剩余赛程已全部结束，当前锁定第 " << (minReach + 1) << " 名，无法进入" << gName << "。";
         return os.str();
     }
 
@@ -653,7 +704,7 @@ inline std::string buildImpossibleMsg(const ScoreArray nowScore,
         os << "至少有 " << behindTeams.size() << " 支队伍（" << joinNames(behindTeams)
            << "）最多胜场或小分已无法追上。";
     } else {
-        os << "结合剩余对阵的胜负互锁与净胜局/平局上下界约束，无法落入" << fmtGoalName(loP, hiP) << "。";
+        os << "结合剩余对阵的胜负互锁与净胜局/平局上下界约束，无法落入" << gName << "。";
     }
     return os.str();
 }
@@ -661,7 +712,8 @@ inline std::string buildImpossibleMsg(const ScoreArray nowScore,
 inline std::string buildLockedMsg(const ScoreArray nowScore,
                                   const ReachResult& reach,
                                   const int rem[kTeams],
-                                  int t, int loP, int hiP)
+                                  int t, int loP, int hiP,
+                                  const std::string& goalLabel = {})
 {
     int minReach = kTeams, maxReach = -1;
     for (int p = 0; p < kTeams; ++p) {
@@ -674,7 +726,7 @@ inline std::string buildLockedMsg(const ScoreArray nowScore,
     os << upper(teamName(t)) << " 当前 " << nowScore[t][0] << " 胜（剩余 " << rem[t]
        << " 场），无论后续比赛输赢如何，最终名次必然落在第 " << (minReach + 1);
     if (maxReach > minReach) os << "–" << (maxReach + 1);
-    os << " 名，已数学锁定" << fmtGoalName(loP, hiP) << "。";
+    os << " 名，已数学锁定" << fmtGoalName(loP, hiP, goalLabel) << "。";
     return os.str();
 }
 
@@ -686,10 +738,13 @@ inline CellCondition analyzeOneCell(const CondWorld& world,
                                     const std::vector<CondSplit>& splits,
                                     const std::vector<std::uint64_t> ownBuckets[],
                                     int t, int loP, int hiP,
-                                    const std::string& mainProbStr)
+                                    const std::string& mainProbStr,
+                                    const std::string& goalLabel = {})
 {
     CellCondition cell;
     cell.mainProb = mainProbStr;
+    const int minBucket = (world.sims == kCondSamples) ? kMinBucket : std::max(30, world.sims / 800);
+    const int minLevSide = (world.sims == kCondSamples) ? 200 : std::max(20, world.sims / 1000);
 
     bool anyReach = false;
     bool anyOutsideReach = false;
@@ -706,26 +761,29 @@ inline CellCondition analyzeOneCell(const CondWorld& world,
 
     if (reach.analyzed && !anyReach) {
         cell.kind = "impossible";
-        cell.msg  = buildImpossibleMsg(nowScore, matches, reach, rem, t, loP, hiP);
+        cell.msg  = buildImpossibleMsg(nowScore, matches, reach, rem, t, loP, hiP, goalLabel);
         return cell;
     }
 
     if (reach.analyzed && anyReach && !anyOutsideReach) {
         cell.kind = "locked";
-        cell.msg  = buildLockedMsg(nowScore, reach, rem, t, loP, hiP);
+        cell.msg  = buildLockedMsg(nowScore, reach, rem, t, loP, hiP, goalLabel);
         return cell;
     }
 
-    // 构造 20 万样本池下的目标命中位图
+    // 构造样本池下的目标命中位图
     std::vector<std::uint64_t> hit(static_cast<std::size_t>(world.words), 0ULL);
     for (int p = loP; p <= hiP; ++p) orInto(hit, world.rankBits[t][p]);
     const int totalHits = countBits(hit);
 
     if (totalHits < 30) {
         cell.kind = "rare";
+        const std::string sampleTxt = (world.sims == kCondSamples)
+            ? std::string("20 万次")
+            : (std::to_string(world.sims / 1000) + "k 次");
         std::ostringstream os;
-        os << "理论上存在极端胜负与小分组合可到达" << fmtGoalName(loP, hiP)
-           << "，但概率极低（20 万次条件模拟仅命中 " << totalHits << " 次），不足以稳定归纳文字条件。";
+        os << "理论上存在极端胜负与小分组合可到达" << fmtGoalName(loP, hiP, goalLabel)
+           << "，但概率极低（" << sampleTxt << "条件模拟仅命中 " << totalHits << " 次），不足以稳定归纳文字条件。";
         if (totalHits > 0) {
             int mn = rem[t], mx = 0;
             for (int s = 0; s < world.sims; ++s) {
@@ -795,13 +853,20 @@ inline CellCondition analyzeOneCell(const CondWorld& world,
             struct RivalNec { double share; std::string text; };
             std::vector<RivalNec> rNec;
             for (const CondSplit& sp : splits) {
-                if (sp.keyType != 2) continue;
+                if ((sp.keyType != 2 && sp.keyType != 3) || sp.bonus < 1.0) continue;
                 const int allPos = countBits(sp.pos);
-                const double share = static_cast<double>(allPos) / static_cast<double>(world.sims);
-                if (share > 0.85 || share < 0.05) continue;
+                const int allNeg = world.sims - allPos;
                 const int hPos = countAnd(sp.pos, hit);
-                if (static_cast<double>(hPos) / static_cast<double>(totalHits) >= kSureRate) {
-                    rNec.push_back({share, sp.posText});
+                const int hNeg = totalHits - hPos;
+                const double sharePos = static_cast<double>(allPos) / static_cast<double>(world.sims);
+                if (sharePos >= 0.05 && sharePos <= 0.85 &&
+                    static_cast<double>(hPos) / static_cast<double>(totalHits) >= kSureRate) {
+                    rNec.push_back({sharePos, sp.posText});
+                }
+                const double shareNeg = static_cast<double>(allNeg) / static_cast<double>(world.sims);
+                if (shareNeg >= 0.05 && shareNeg <= 0.85 &&
+                    static_cast<double>(hNeg) / static_cast<double>(totalHits) >= kSureRate) {
+                    rNec.push_back({shareNeg, sp.negText});
                 }
             }
             std::sort(rNec.begin(), rNec.end(), [](const RivalNec& a, const RivalNec& b) {
@@ -826,7 +891,7 @@ inline CellCondition analyzeOneCell(const CondWorld& world,
     for (int k = m; k >= 0; --k) {
         const int c = bTotal[static_cast<std::size_t>(k)];
         const int h = bHit[static_cast<std::size_t>(k)];
-        if (c < kMinBucket || static_cast<double>(h) / static_cast<double>(c) < kSureRate) break;
+        if (c < minBucket || static_cast<double>(h) / static_cast<double>(c) < kSureRate) break;
         sureTop = k;
     }
     if (sureTop >= 0) {
@@ -847,7 +912,7 @@ inline CellCondition analyzeOneCell(const CondWorld& world,
             if (sureTop >= 0 && k >= sureTop) break;
             const int c = bTotal[static_cast<std::size_t>(k)];
             const int h = bHit[static_cast<std::size_t>(k)];
-            if (c < kMinBucket || static_cast<double>(h) / static_cast<double>(c) < kSureRate) break;
+            if (c < minBucket || static_cast<double>(h) / static_cast<double>(c) < kSureRate) break;
             sureBot = k;
         }
         if (sureBot >= 0) {
@@ -863,7 +928,7 @@ inline CellCondition analyzeOneCell(const CondWorld& world,
     // 底部与顶部连续 0% 死路
     int deadBot = -1;
     for (int k = 0; k <= m; ++k) {
-        if (bTotal[static_cast<std::size_t>(k)] < kMinBucket || bHit[static_cast<std::size_t>(k)] > 0) break;
+        if (bTotal[static_cast<std::size_t>(k)] < minBucket || bHit[static_cast<std::size_t>(k)] > 0) break;
         deadBot = k;
     }
     if (deadBot >= 0 && m > 0) {
@@ -875,7 +940,7 @@ inline CellCondition analyzeOneCell(const CondWorld& world,
     }
     int deadTop = m + 1;
     for (int k = m; k >= 0; --k) {
-        if (k <= deadBot || bTotal[static_cast<std::size_t>(k)] < kMinBucket || bHit[static_cast<std::size_t>(k)] > 0) break;
+        if (k <= deadBot || bTotal[static_cast<std::size_t>(k)] < minBucket || bHit[static_cast<std::size_t>(k)] > 0) break;
         deadTop = k;
     }
     if (deadTop <= m && m > 0) {
@@ -892,8 +957,9 @@ inline CellCondition analyzeOneCell(const CondWorld& world,
     for (int k = hiGrow; k >= loGrow; --k) {
         const int c = bTotal[static_cast<std::size_t>(k)];
         const int h = bHit[static_cast<std::size_t>(k)];
-        if (c < kMinBucket || h == 0) continue;
-        const std::vector<CondAtom> base = {{ownBucketText(k, m), SplitLayer::Own}};
+        if (c < minBucket || h == 0) continue;
+        std::vector<CondAtom> base;
+        if (m > 0) base.push_back({ownBucketText(k, m), SplitLayer::Own});
         if (static_cast<double>(h) / static_cast<double>(c) >= kSureRate) {
             col.addPath(base, ownBuckets[k]);
             continue;
@@ -905,7 +971,7 @@ inline CellCondition analyzeOneCell(const CondWorld& world,
     // 补充拆不动的近似尾巴
     for (const auto& tl : col.tails) {
         const int c = countBits(tl.mask);
-        if (c < kMinBucket) continue;
+        if (c < minBucket) continue;
         const int h = countAnd(tl.mask, hit);
         if (static_cast<double>(h) / static_cast<double>(c) < kNearRate) continue;
         const std::vector<CondAtom> atoms = expandAtoms(tl.conds, tl.hasLo, tl.lo, tl.hasHi, tl.hi);
@@ -960,7 +1026,7 @@ inline CellCondition analyzeOneCell(const CondWorld& world,
         const std::vector<std::uint64_t>& wA = world.matchWinA[static_cast<std::size_t>(mi)];
         const int nA = countBits(wA);
         const int nB = world.sims - nA;
-        if (nA < 200 || nB < 200) continue;
+        if (nA < minLevSide || nB < minLevSide) continue;
         const int hA = countAnd(wA, hit);
         const int hB = totalHits - hA;
         const double pA = static_cast<double>(hA) / static_cast<double>(nA) * 100.0;
@@ -1052,12 +1118,13 @@ inline ConditionReport analyzeConditions(const CumTable cum,
                                          const ReachResult& reach,
                                          std::int64_t simCount,
                                          const std::string& simLabel,
-                                         std::uint64_t seed)
+                                         std::uint64_t seed,
+                                         const std::vector<CondGroupDef>& groupDefs = defaultCondGroups(),
+                                         int condSamples = kCondSamples)
 {
     using namespace cond_detail;
     ConditionReport rep;
     rep.enabled = true;
-    rep.samples = matches.empty() ? 0 : kCondSamples;
     rep.matchNames.reserve(matches.size());
     for (const auto& m : matches)
         rep.matchNames.emplace_back(upper(teamName(m.first)), upper(teamName(m.second)));
@@ -1074,8 +1141,10 @@ inline ConditionReport analyzeConditions(const CumTable cum,
 
     CondWorld world;
     if (!matches.empty()) {
-        world = buildCondWorld(cum, matches, nowScore, seed);
+        world = buildCondWorld(cum, matches, nowScore, seed, condSamples);
+        rep.samples = world.sims;
     } else {
+        rep.samples = 0;
         world.sims  = 1;
         world.words = 1;
         int ranked[kTeams];
@@ -1094,8 +1163,6 @@ inline ConditionReport analyzeConditions(const CumTable cum,
         return false;
     };
 
-    const int groupRanges[4][2] = {{0, 3}, {4, 5}, {6, 7}, {8, 9}};
-
     for (int t = 0; t < kTeams; ++t) {
         TeamConditions& tc = rep.teams[static_cast<std::size_t>(t)];
         tc.nameUpper = upper(teamName(t));
@@ -1109,7 +1176,7 @@ inline ConditionReport analyzeConditions(const CumTable cum,
             std::vector<std::uint64_t>(static_cast<std::size_t>(world.words), 0ULL));
 
         if (!matches.empty()) {
-            splits = buildSplitsForTeam(world, matches, rem, t);
+            splits = buildSplitsForTeam(world, nowScore, matches, rem, t);
             for (int s = 0; s < world.sims; ++s) {
                 const int ow = static_cast<int>(world.ownWins[t][static_cast<std::size_t>(s)]);
                 ownBuckets[static_cast<std::size_t>(ow)][static_cast<std::size_t>(s >> 6)] |=
@@ -1117,14 +1184,15 @@ inline ConditionReport analyzeConditions(const CumTable cum,
             }
         }
 
-        for (int g = 0; g < 4; ++g) {
-            const int loP = groupRanges[g][0];
-            const int hiP = groupRanges[g][1];
+        tc.groups.resize(groupDefs.size());
+        for (std::size_t g = 0; g < groupDefs.size(); ++g) {
+            const int loP = groupDefs[g].lo;
+            const int hiP = groupDefs[g].hi;
             std::int64_t cnt = 0;
             for (int p = loP; p <= hiP; ++p) cnt += allRes[t][p];
             const std::string pStr = formatProbCell(cnt, simCount, simLabel, anyReach(t, loP, hiP));
-            tc.groups[static_cast<std::size_t>(g)] =
-                analyzeOneCell(world, nowScore, matches, reach, rem, splits, ownBuckets.data(), t, loP, hiP, pStr);
+            tc.groups[g] =
+                analyzeOneCell(world, nowScore, matches, reach, rem, splits, ownBuckets.data(), t, loP, hiP, pStr, groupDefs[g].label);
         }
 
         for (int p = 0; p < kTeams; ++p) {
